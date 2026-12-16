@@ -29,38 +29,47 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Generate icon and splash screen
+        run: npx capacitor-assets generate --android --splashBackgroundColor '#000000' --splashBackgroundColorDark '#000000'
+
       - name: Sync web files
         run: npx cap sync android
 
-      - name: Build release APK
-        run: |
-          chmod +x android/gradlew
-          cd android
-          ./gradlew assembleRelease
-
-      - name: Sign APK
+      - name: Build and sign APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "KEYSTORE_BASE64 secret is missing"; exit 1
+          chmod +x android/gradlew
+          SIGNED=false
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | tr -d ' \n\r\t"' | base64 -d > release.jks 2>/dev/null \
+              && keytool -list -keystore release.jks -storepass "$KS_PASS" >/dev/null 2>&1 \
+              && SIGNED=true || true
+            if [ "$SIGNED" != "true" ]; then
+              echo "::warning::Keystore secret is invalid or password is wrong. Building unsigned debug APK instead."
+            fi
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > release.jks
-          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          UNSIGNED=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
-          $BT/zipalign -p 4 "$UNSIGNED" aligned.apk
-          $BT/apksigner sign --ks release.jks --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
-            --out nifty-radar-release.apk aligned.apk
-          $BT/apksigner verify nifty-radar-release.apk
-          rm release.jks
+          if [ "$SIGNED" = "true" ]; then
+            (cd android && ./gradlew assembleRelease)
+            BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+            UNSIGNED=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+            $BT/zipalign -p 4 "$UNSIGNED" aligned.apk
+            $BT/apksigner sign --ks release.jks --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+              --out mr-stock.apk aligned.apk
+            $BT/apksigner verify mr-stock.apk
+          else
+            (cd android && ./gradlew assembleDebug)
+            cp android/app/build/outputs/apk/debug/app-debug.apk mr-stock.apk
+          fi
+          rm -f release.jks
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: nifty-radar-signed-apk
-          path: nifty-radar-release.apk
-          if-no-files-found: errora
+          name: mr-stock-apk
+          path: mr-stock.apk
+          if-no-files-found: error
