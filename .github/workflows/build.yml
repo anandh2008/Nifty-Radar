@@ -29,6 +29,12 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Add native floating widget
+        run: |
+          mkdir -p android/app/src/main/java/com/mrstock/app
+          cp native/*.java android/app/src/main/java/com/mrstock/app/
+          python3 native/patch_manifest.py
+
       - name: Generate icon and splash screen
         run: npx --yes @capacitor/assets@3.0.5 generate --android --splashBackgroundColor '#000000' --splashBackgroundColorDark '#000000'
 
