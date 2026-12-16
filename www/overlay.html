@@ -38,10 +38,14 @@ async function get(url){
   try{return await f(url)}catch(e){return await f('https://api.allorigins.win/raw?url='+encodeURIComponent(url))}
 }
 async function quote(s){
-  const r=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(s)+'?interval=1m&range=1d');
-  const c=(await r.json()).chart.result[0],m=c.meta,q=c.indicators.quote[0],cl=[],hi=[],lo=[],vo=[];
-  (q.close||[]).forEach((v,i)=>{if(v!=null){cl.push(v);hi.push(q.high[i]??v);lo.push(q.low[i]??v);vo.push(q.volume?.[i]||0)}});
-  const price=m.regularMarketPrice,prev=m.chartPreviousClose||m.previousClose;
+  const r=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(s)+'?interval=1m&range=2d');
+  const c=(await r.json()).chart.result[0],m=c.meta,q=c.indicators.quote[0],ts=c.timestamp||[];
+  let st=0;for(let i=1;i<ts.length;i++){if(ts[i]-ts[i-1]>14400)st=i}
+  const cl=[],hi=[],lo=[],vo=[];let pc=null;
+  for(let i=0;i<ts.length;i++){const v=q.close[i];if(v==null)continue;
+    if(i<st){pc=v;continue}
+    cl.push(v);hi.push(q.high[i]??v);lo.push(q.low[i]??v);vo.push(q.volume?.[i]||0)}
+  const price=m.regularMarketPrice,prev=pc||m.chartPreviousClose||m.previousClose;
   return{price,prev,pct:(price-prev)/prev*100,closes:cl,highs:hi,lows:lo,vols:vo}
 }
 const DC={};
