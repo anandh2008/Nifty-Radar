@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Nifty Radar</title>
+<title>Mr Stock</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080D1C">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,6 +15,7 @@ body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:r
 .wrap{max-width:640px;margin:0 auto;padding:16px 14px 40px}
 h1,h2,.num{font-family:'Bricolage Grotesque','Noto Sans Tamil',system-ui,sans-serif}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px}.brand img{border-radius:10px}
 h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
 h1 i{font-style:normal;color:var(--saf)}
 .right{display:flex;align-items:center;gap:10px}
@@ -29,6 +30,9 @@ h1 i{font-style:normal;color:var(--saf)}
 .price{font-size:34px;font-weight:800;letter-spacing:-.03em;margin-top:2px}
 .chg{font-size:14px;font-weight:700;margin-top:2px}
 .up{color:var(--up)}.dn{color:var(--dn)}.fl{color:var(--flat)}
+.fbtn{margin-left:8px;padding:3px 9px;border-radius:99px;border:1px solid var(--saf);background:#ffa53a1a;color:var(--saf);font:700 11px 'DM Sans','Noto Sans Tamil',sans-serif}
+.top{cursor:pointer}
+.toast{position:fixed;left:14px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom));background:var(--ink);color:#080D1C;padding:12px 14px;border-radius:14px;font-size:13px;font-weight:700;z-index:30;text-align:center}.toast[hidden]{display:none}
 .spark{width:46%;height:64px}
 .verdict{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
 .gauge{width:150px;height:92px}
@@ -83,7 +87,7 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--saf);outline-
 <body>
 <div class="wrap">
   <header>
-    <h1>Nifty <i>Radar</i></h1>
+    <div class="brand"><img src="logo.png" alt="" width="38" height="38"><h1>Mr <i>Stock</i></h1></div>
     <div class="right">
       <div class="live"><div><div id="clock"></div><div id="upd"></div></div>
         <svg class="ring" viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" id="ring" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="0"/></svg>
@@ -102,6 +106,7 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--saf);outline-
   <div class="news" id="news"></div>
   <p class="note" id="note"></p>
 </div>
+<div class="toast" id="toast" hidden></div>
 <div class="sheet" id="sheet" hidden>
   <div class="sb" id="sb"></div>
   <div class="sp"><h2 id="sTitle"></h2><div class="lbl" id="sLang"></div>
@@ -120,7 +125,7 @@ const FEEDS=[
  ...['Nifty Sensex','Indian stock market','FII DII India','Wall Street crude oil rupee','RBI Fed rate India market','Gift Nifty'].map(q=>({n:'',u:'https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:1d')+'&hl=en-IN&gl=IN&ceid=IN:en'}))
 ];
 const D={
-en:{rep:'Next session report',repDate:'Next trading day',prob:'Scenario probabilities (analytical estimate, not guaranteed)',lvlP:'Pivot',res:'Resistance',sup:'Support',topPos:'Top 5 positive news',topNeg:'Top 5 negative news',gImpact:'Global market impact',gSup:'Supportive',gHead:'Headwind',gMix:'Mixed',fii:'FII/DII data is not available inside the app. Check NSE after 6 PM.',hol:'Exchange holidays are not checked.',basis:'Levels use the latest session high, low and close.',none:'No matching headlines',sub:'Settings',lang:'Language',close:'Done',auto:'Data refreshes automatically every 60 seconds.',cues:'Global cues',mood:'News mood',
+en:{float:'Float',fNo:'The floating widget works only in the Android app.',fPerm:'Turn on Display over other apps for Mr Stock, come back and tap again.',fOn:'Floating widget started. Open your trading app.',rep:'Next session report',repDate:'Next trading day',prob:'Scenario probabilities (analytical estimate, not guaranteed)',lvlP:'Pivot',res:'Resistance',sup:'Support',topPos:'Top 5 positive news',topNeg:'Top 5 negative news',gImpact:'Global market impact',gSup:'Supportive',gHead:'Headwind',gMix:'Mixed',fii:'FII/DII data is not available inside the app. Check NSE after 6 PM.',hol:'Exchange holidays are not checked.',basis:'Levels use the latest session high, low and close.',none:'No matching headlines',sub:'Settings',lang:'Language',close:'Done',auto:'Data refreshes automatically every 60 seconds.',cues:'Global cues',mood:'News mood',
  conf:'confidence',why:'Why this call',bull:'Bullish',bear:'Bearish',side:'Sideways',nb:'bullish',nr:'bearish',nn:'neutral',ok:'Confirmed',mix:'Mixed signals',
  pos:'Positive',neg:'Negative',neu:'Neutral',new:'New',mp:'Positive',mm:'Negative',mx:'Mixed',hl:'headlines',hr:'in the last hour',
  agoM:'{n}m ago',agoH:'{n}h ago',upd:'Updated {t}',next:'next in {n}s',
@@ -131,7 +136,7 @@ en:{rep:'Next session report',repDate:'Next trading day',prob:'Scenario probabil
  wOpen:'Opening hour (till 10:30). Bias is {w}; first-hour swings are sharpest.',wMid:'Midday (till 2:00 PM). Bias is {w}; moves are usually slower now.',wEnd:'Closing hour (till 3:30 PM). Bias is {w}; watch for a late move.',
  ema:'EMA 9/21 trend',macd:'MACD',rsi:'RSI (14)',vwap:'Price vs VWAP',pivot:'Pivot level',range:'Day range position',mom:'15-min momentum',gap:'Opening gap',day:'Day change',
  spx:'S&P 500',ixic:'Nasdaq',n225:'Nikkei 225',hsi:'Hang Seng',crude:'Crude oil',inr:'USD/INR',vix:'India VIX',tnx:'US 10Y yield',news:'News mood',fresh:'Breaking news (1h)'},
-ta:{rep:'அடுத்த அமர்வு அறிக்கை',repDate:'அடுத்த வர்த்தக நாள்',prob:'சூழ்நிலை நிகழ்தகவுகள் (பகுப்பாய்வு மதிப்பீடு, உத்தரவாதம் இல்லை)',lvlP:'பிவோட்',res:'எதிர்ப்பு நிலை',sup:'ஆதரவு நிலை',topPos:'முதல் 5 நேர்மறை செய்திகள்',topNeg:'முதல் 5 எதிர்மறை செய்திகள்',gImpact:'உலகச் சந்தை தாக்கம்',gSup:'ஆதரவாக உள்ளது',gHead:'எதிர்ப்பு அழுத்தம்',gMix:'கலவையாக உள்ளது',fii:'FII/DII தரவு செயலியில் கிடைக்காது. மாலை 6 மணிக்குப் பிறகு NSE-ஐப் பார்க்கவும்.',hol:'பங்குச் சந்தை விடுமுறைகள் சரிபார்க்கப்படவில்லை.',basis:'நிலைகள் சமீபத்திய அமர்வின் உயர்வு, தாழ்வு, முடிவு விலையை அடிப்படையாகக் கொண்டவை.',none:'பொருத்தமான செய்திகள் இல்லை',sub:'அமைப்புகள்',lang:'மொழி',close:'முடிந்தது',auto:'தரவு ஒவ்வொரு 60 விநாடிக்கும் தானாக புதுப்பிக்கப்படும்.',cues:'உலகச் சந்தை சமிக்ஞைகள்',mood:'செய்தி மனநிலை',
+ta:{float:'மிதக்கும் திரை',fNo:'மிதக்கும் திரை ஆண்ட்ராய்டு செயலியில் மட்டுமே வேலை செய்யும்.',fPerm:'Mr Stock-க்கு Display over other apps அனுமதியை இயக்கி, திரும்பி வந்து மீண்டும் தட்டவும்.',fOn:'மிதக்கும் திரை தொடங்கியது. உங்கள் டிரேடிங் செயலியைத் திறக்கவும்.',rep:'அடுத்த அமர்வு அறிக்கை',repDate:'அடுத்த வர்த்தக நாள்',prob:'சூழ்நிலை நிகழ்தகவுகள் (பகுப்பாய்வு மதிப்பீடு, உத்தரவாதம் இல்லை)',lvlP:'பிவோட்',res:'எதிர்ப்பு நிலை',sup:'ஆதரவு நிலை',topPos:'முதல் 5 நேர்மறை செய்திகள்',topNeg:'முதல் 5 எதிர்மறை செய்திகள்',gImpact:'உலகச் சந்தை தாக்கம்',gSup:'ஆதரவாக உள்ளது',gHead:'எதிர்ப்பு அழுத்தம்',gMix:'கலவையாக உள்ளது',fii:'FII/DII தரவு செயலியில் கிடைக்காது. மாலை 6 மணிக்குப் பிறகு NSE-ஐப் பார்க்கவும்.',hol:'பங்குச் சந்தை விடுமுறைகள் சரிபார்க்கப்படவில்லை.',basis:'நிலைகள் சமீபத்திய அமர்வின் உயர்வு, தாழ்வு, முடிவு விலையை அடிப்படையாகக் கொண்டவை.',none:'பொருத்தமான செய்திகள் இல்லை',sub:'அமைப்புகள்',lang:'மொழி',close:'முடிந்தது',auto:'தரவு ஒவ்வொரு 60 விநாடிக்கும் தானாக புதுப்பிக்கப்படும்.',cues:'உலகச் சந்தை சமிக்ஞைகள்',mood:'செய்தி மனநிலை',
  conf:'நம்பகத்தன்மை',why:'இந்தக் கணிப்புக்கான காரணம்',bull:'ஏற்றம்',bear:'இறக்கம்',side:'பக்கவாட்டு',nb:'ஏற்றம்',nr:'இறக்கம்',nn:'நடுநிலை',ok:'உறுதிப்படுத்தப்பட்டது',mix:'கலவையான சமிக்ஞைகள்',
  pos:'நேர்மறை',neg:'எதிர்மறை',neu:'நடுநிலை',new:'புதியது',mp:'நேர்மறை',mm:'எதிர்மறை',mx:'கலவை',hl:'செய்திகள்',hr:'கடந்த ஒரு மணி நேரத்தில்',
  agoM:'{n} நிமி முன்',agoH:'{n} மணி முன்',upd:'புதுப்பிப்பு {t}',next:'அடுத்து {n} வி',
@@ -244,10 +249,10 @@ function gauge(s){
   <g class="needle" style="transform:rotate(${s*80}deg)"><line x1="75" y1="78" x2="75" y2="30" stroke="#EEF2FF" stroke-width="3" stroke-linecap="round"/></g>
   <circle cx="75" cy="78" r="7" fill="#EEF2FF"/></svg>`
 }
-function card(name,q,p){
+function card(name,q,p,k){
   const up=q.pct>=0,cls=p.dir==='bull'?'up':p.dir==='bear'?'dn':'fl',bar=p.dir==='bull'?'var(--up)':p.dir==='bear'?'var(--dn)':'var(--flat)';
   const rows=p.S.map(x=>{const a=x.v>.25?'up':x.v<-.25?'dn':'';return`<div class="sig"><span class="arr ${a}">${a==='up'?'▲':a==='dn'?'▼':'–'}</span><span class="n">${t(x.id)}</span><span class="d">${x.d}</span></div>`}).join('');
-  return`<div class="card"><div class="top"><div><div class="name">${name}</div><div class="price num">${fmt(q.price)}</div>
+  return`<div class="card"><div class="top" onclick="floatOn('${k}')"><div><div class="name">${name} <button class="fbtn" type="button">⧉ ${t('float')}</button></div><div class="price num">${fmt(q.price)}</div>
   <div class="chg ${up?'up':'dn'}">${up?'▲':'▼'} ${fmt(Math.abs(q.price-q.prev))} (${fmt(Math.abs(q.pct))}%)</div></div>${spark(q.closes,up)}</div>
   <div class="verdict">${gauge(p.s)}<div><div class="v-title num ${cls}">${t(p.dir==='side'?'side':p.dir)}</div>
   <div class="v-sub">${p.conf}% ${t('conf')} · ${p.conf>=70?t('ok'):t('mix')}</div><div class="bar"><b style="width:${p.conf}%;background:${bar}"></b></div></div></div>
@@ -304,7 +309,7 @@ function render(){
   statics();if(!ST)return;
   const {g,nw,dl,sent,fresh,upd}=ST;
   const vN=verdict(signals(g.nifty,g,dl.nifty,sent,fresh)),vS=verdict(signals(g.sensex,g,dl.sensex,sent,fresh));
-  $('idx').innerHTML=card('Nifty 50',g.nifty,vN)+card('Sensex',g.sensex,vS);
+  $('idx').innerHTML=card('Nifty 50',g.nifty,vN,'nifty')+card('Sensex',g.sensex,vS,'sensex');
   $('rep').innerHTML=report(g,nw,vN,vS);
   $('cues').innerHTML=['spx','ixic','n225','hsi'].filter(k=>g[k]).map(k=>chip(k,g[k],false,0)).join('')+
     [['crude'],['inr'],['vix'],['tnx']].filter(([k])=>g[k]).map(([k])=>chip(k,g[k],true)).join('');
@@ -334,6 +339,16 @@ function tick(){
   left--;if(left<=0){left=REFRESH;refresh()}
   $('ring').style.strokeDashoffset=94.25*(1-left/REFRESH);
   $('clock').textContent=ist().p.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' IST';
+}
+const OV=(window.Capacitor&&window.Capacitor.registerPlugin)?window.Capacitor.registerPlugin('Overlay'):null;
+function toast(m){const e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{e.hidden=true},3500)}
+async function floatOn(k){
+  if(!OV){toast(t('fNo'));return}
+  try{
+    const r=await OV.canDraw();
+    if(!r.value){toast(t('fPerm'));await OV.requestPermission();return}
+    await OV.show({symbol:k,lang});toast(t('fOn'));
+  }catch(e){toast(t('fNo'))}
 }
 function openSet(o){$('sheet').hidden=!o}
 $('gear').onclick=()=>openSet(true);$('sb').onclick=$('sClose').onclick=()=>openSet(false);
