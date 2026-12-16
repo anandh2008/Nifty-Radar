@@ -1,6 +1,17 @@
 {
-  "appId": "com.niftyradar.app",
-  "appName": "Nifty Radar",
+  "appId": "com.mrstock.app",
+  "appName": "Mr Stock",
   "webDir": "www",
-  "plugins": { "CapacitorHttp": { "enabled": true } }
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "SplashScreen": {
+      "launchShowDuration": 2500,
+      "launchAutoHide": true,
+      "backgroundColor": "#000000",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP",
+      "splashFullScreen": true,
+      "splashImmersive": true
+    }
+  }
 }
