@@ -1,1 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nifty Radar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080D1C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080D1C;--panel:#101831;--panel2:#16213F;--line:#25335F;--ink:#EEF2FF;--mute:#8D9ACB;--up:#2DE0B0;--dn:#FF6B7A;--flat:#FFC857;--saf:#FFA53A}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:radial-gradient(900px 380px at 85% -10%,#1d2a5a66,transparent),var(--bg)}
+.wrap{max-width:640px;margin:0 auto;padding:16px 14px 40px}
+h1,h2,.num{font-family:'Bricolage Grotesque',system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
+h1 i{font-style:normal;color:var(--saf)}
+.live{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.ring{width:30px;height:30px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:3}
+.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--saf);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.name{font-size:13px;color:var(--mute);font-weight:500}
+.price{font-size:34px;font-weight:800;letter-spacing:-.03em;margin-top:2px}
+.chg{font-size:14px;font-weight:700;margin-top:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}.fl{color:var(--flat)}
+.spark{width:46%;height:64px}
+.verdict{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.gauge{width:150px;height:92px}
+.needle{transform-origin:75px 78px;transition:transform 1.2s cubic-bezier(.2,.9,.3,1.2)}
+.v-title{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.v-sub{font-size:13px;color:var(--mute);line-height:1.45;margin-top:4px}
+.bar{height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar b{display:block;height:100%;border-radius:9px;transition:width 1s}
+.win{margin-top:12px;font-size:13px;background:#ffffff0a;border:1px solid var(--line);border-radius:12px;padding:10px 12px;line-height:1.4}
+h2{font-size:17px;margin:22px 2px 10px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.chip small{color:var(--mute);font-size:12px}
+.chip div{font-size:17px;font-weight:700;margin-top:2px}
+.mood{display:flex;align-items:center;gap:12px;margin:0 2px 12px;font-size:13px;color:var(--mute)}
+.mood .bar{flex:1;margin:0}
+.news a{display:block;text-decoration:none;color:inherit;padding:13px 14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:9px}
+.news .t{font-size:14.5px;line-height:1.4;font-weight:500}
+.news .m{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin-top:7px}
+.tag{padding:2px 8px;border-radius:99px;font-weight:700;font-size:11px;background:#ffffff10}
+.tag.up{background:#2de0b01f}.tag.dn{background:#ff6b7a22}
+.note{font-size:12px;color:var(--mute);line-height:1.5;text-align:center;margin-top:22px}
+.err{background:#ff6b7a1a;border:1px solid #ff6b7a55;border-radius:14px;padding:12px;font-size:13px;margin-bottom:12px}
+.skel{height:180px;border-radius:22px;background:linear-gradient(90deg,var(--panel),var(--panel2),var(--panel));background-size:200% 100%;animation:sh 1.4s infinite;margin-bottom:14px}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Nifty <i>Radar</i></h1>
+    <div class="live"><span id="clock"></span>
+      <svg class="ring" viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" id="ring" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="0"/></svg>
+    </div>
+  </header>
+  <div id="err"></div>
+  <div id="idx"><div class="skel"></div><div class="skel"></div></div>
+  <h2>Global cues</h2>
+  <div class="chips" id="cues"></div>
+  <h2>News mood</h2>
+  <div class="mood"><span id="moodTxt"></span><div class="bar"><b id="moodBar"></b></div></div>
+  <div class="news" id="news"></div>
+  <p class="note">Updates every 60 seconds from Yahoo Finance and Google News. This is a probability estimate, not financial advice.</p>
+</div>
+<script>
+const REFRESH=60, SYM={nifty:'^NSEI',sensex:'^BSESN',spx:'^GSPC',crude:'CL=F',inr:'INR=X',vix:'^INDIAVIX'};
+const POS=['rally','surge','gain','jump','rise','rises','record high','bullish','upbeat','strong','inflow','rate cut','soar','recover','positive','boost','optimism','climb','advance','buying','higher','green','beat','upgrade','ceasefire','deal'];
+const NEG=['fall','falls','crash','plunge','slump','drop','decline','bearish','selloff','sell-off','weak','outflow','rate hike','war','inflation','tension','tariff','loss','red','fear','slide','slips','tumble','lower','downgrade','sanction','warning','cut ','selling','worry','concern'];
+const QUERIES=['Nifty Sensex','Indian stock market','FII DII India','Wall Street crude oil rupee'];
+let left=REFRESH;
+const $=id=>document.getElementById(id), clamp=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x));
+const fmt=(n,d=2)=>n.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 
+async function get(url){
+  try{const r=await fetch(url);if(!r.ok)throw 0;return r}
+  catch(e){const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));if(!r.ok)throw 0;return r}
+}
+async function quote(s){
+  const r=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(s)+'?interval=1m&range=1d');
+  const c=(await r.json()).chart.result[0], m=c.meta;
+  const cl=(c.indicators.quote[0].close||[]).filter(x=>x!=null);
+  const price=m.regularMarketPrice, prev=m.chartPreviousClose||m.previousClose;
+  return{price,prev,pct:(price-prev)/prev*100,closes:cl}
+}
+async function news(){
+  const seen=new Set(),out=[];
+  const res=await Promise.allSettled(QUERIES.map(q=>get('https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:1d')+'&hl=en-IN&gl=IN&ceid=IN:en').then(r=>r.text())));
+  for(const r of res){ if(r.status!=='fulfilled')continue;
+    const d=new DOMParser().parseFromString(r.value,'text/xml');
+    d.querySelectorAll('item').forEach(it=>{
+      const t=it.querySelector('title')?.textContent||'';
+      const k=t.toLowerCase().slice(0,50); if(seen.has(k))return; seen.add(k);
+      const src=it.querySelector('source')?.textContent||'';
+      const date=new Date(it.querySelector('pubDate')?.textContent||Date.now());
+      out.push({t:t.replace(/ - [^-]+$/,''),src,date,link:it.querySelector('link')?.textContent||'#',s:score(t)});
+    });
+  }
+  return out.sort((a,b)=>b.date-a.date).slice(0,40);
+}
+function score(t){
+  const x=' '+t.toLowerCase()+' ';let p=0,n=0;
+  POS.forEach(w=>{if(x.includes(w))p++});NEG.forEach(w=>{if(x.includes(w))n++});
+  return p+n?(p-n)/(p+n):0
+}
+function sentiment(list){
+  let a=0,w=0;const now=Date.now();
+  list.forEach(n=>{const h=(now-n.date)/36e5,k=Math.exp(-h/6);a+=n.s*k;w+=k});
+  return w?clamp(a/w*1.6):0
+}
+function momentum(c){
+  if(c.length<20)return 0;const a=c[c.length-1],b=c[c.length-16];return clamp((a-b)/b*100/0.15)
+}
+function predict(q,sent,g){
+  const tech=clamp(q.pct/1.0)*.6+momentum(q.closes)*.4;
+  const glob=clamp(g.spx.pct/1.5)*.4-clamp(g.crude.pct/3)*.2-clamp(g.inr.pct/.5)*.2-clamp(g.vix.pct/6)*.2;
+  const s=clamp(sent*.4+tech*.25+glob*.35);
+  const dir=s>.12?'Bullish':s<-.12?'Bearish':'Sideways';
+  return{s,dir,conf:Math.round(Math.min(85,50+Math.abs(s)*70)),tech,glob,sent}
+}
+function ist(){
+  const p=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+  return{d:p.getDay(),m:p.getHours()*60+p.getMinutes(),p}
+}
+function windowText(dir){
+  const {d,m}=ist(),wk=d>0&&d<6,word=dir==='Bullish'?'upward':dir==='Bearish'?'downward':'range-bound';
+  if(!wk||m>=930)return`Market closed. Next open 9:15 AM IST, expecting a ${dir==='Sideways'?'flat':dir==='Bullish'?'gap-up':'gap-down'} start.`;
+  if(m<555)return`Pre-open. Expect a ${dir==='Sideways'?'flat':dir==='Bullish'?'gap-up':'gap-down'} at 9:15 AM IST.`;
+  if(m<630)return`Opening hour (till 10:30). Bias is ${word}; first-hour swings are sharpest.`;
+  if(m<840)return`Midday (till 2:00 PM). Bias is ${word}; moves are usually slower now.`;
+  return`Closing hour (till 3:30 PM). Bias is ${word}; watch for a late move.`
+}
+function spark(c,up){
+  if(c.length<2)return'';
+  const step=Math.max(1,Math.floor(c.length/60)),p=c.filter((_,i)=>i%step===0),mn=Math.min(...p),mx=Math.max(...p),r=mx-mn||1;
+  const pts=p.map((v,i)=>(i/(p.length-1)*200).toFixed(1)+','+(58-(v-mn)/r*54).toFixed(1)).join(' ');
+  const col=up?'#2DE0B0':'#FF6B7A';
+  return`<svg class="spark" viewBox="0 0 200 62" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`
+}
+function gauge(s){
+  const deg=s*80;
+  return`<svg class="gauge" viewBox="0 0 150 92"><path d="M15 78 A60 60 0 0 1 135 78" fill="none" stroke="#25335F" stroke-width="12" stroke-linecap="round"/>
+  <path d="M15 78 A60 60 0 0 1 50 24" fill="none" stroke="#FF6B7A" stroke-width="12" stroke-linecap="round" opacity=".85"/>
+  <path d="M100 24 A60 60 0 0 1 135 78" fill="none" stroke="#2DE0B0" stroke-width="12" stroke-linecap="round" opacity=".85"/>
+  <g class="needle" style="transform:rotate(${deg}deg)"><line x1="75" y1="78" x2="75" y2="30" stroke="#EEF2FF" stroke-width="3" stroke-linecap="round"/></g>
+  <circle cx="75" cy="78" r="7" fill="#EEF2FF"/></svg>`
+}
+function card(name,q,p){
+  const up=q.pct>=0,cls=p.dir==='Bullish'?'up':p.dir==='Bearish'?'dn':'fl',bar=p.dir==='Bullish'?'var(--up)':p.dir==='Bearish'?'var(--dn)':'var(--flat)';
+  return`<div class="card"><div class="top"><div><div class="name">${name}</div><div class="price num">${fmt(q.price)}</div>
+  <div class="chg ${up?'up':'dn'}">${up?'▲':'▼'} ${fmt(Math.abs(q.price-q.prev))} (${fmt(Math.abs(q.pct))}%)</div></div>${spark(q.closes,up)}</div>
+  <div class="verdict">${gauge(p.s)}<div><div class="v-title num ${cls}">${p.dir}</div>
+  <div class="v-sub">${p.conf}% confidence</div><div class="bar"><b style="width:${p.conf}%;background:${bar}"></b></div></div></div>
+  <div class="win">${windowText(p.dir)}</div></div>`
+}
+function chip(label,q,invert,dec=2){
+  const good=invert?q.pct<0:q.pct>=0;
+  return`<div class="chip"><small>${label}</small><div class="num">${fmt(q.price,dec)} <span class="${good?'up':'dn'}" style="font-size:13px">${q.pct>=0?'+':''}${fmt(q.pct)}%</span></div></div>`
+}
+async function refresh(){
+  try{
+    const keys=Object.keys(SYM);
+    const [qs,nw]=await Promise.all([Promise.all(keys.map(k=>quote(SYM[k]))),news().catch(()=>[])]);
+    const g={};keys.forEach((k,i)=>g[k]=qs[i]);
+    const sent=sentiment(nw);
+    $('idx').innerHTML=card('Nifty 50',g.nifty,predict(g.nifty,sent,g))+card('Sensex',g.sensex,predict(g.sensex,sent,g));
+    $('cues').innerHTML=chip('S&P 500',g.spx,false)+chip('Crude oil',g.crude,true)+chip('USD/INR',g.inr,true)+chip('India VIX',g.vix,true);
+    const mood=sent>.1?'Positive':sent<-.1?'Negative':'Mixed';
+    $('moodTxt').textContent=mood+' · '+nw.length+' headlines';
+    $('moodBar').style.width=((sent+1)/2*100)+'%';$('moodBar').style.background=sent>.1?'var(--up)':sent<-.1?'var(--dn)':'var(--flat)';
+    $('news').innerHTML=nw.slice(0,15).map(n=>{const c=n.s>0?'up':n.s<0?'dn':'';const l=n.s>0?'Positive':n.s<0?'Negative':'Neutral';
+      const ago=Math.max(1,Math.round((Date.now()-n.date)/6e4)),a=ago<60?ago+'m ago':Math.round(ago/60)+'h ago';
+      return`<a href="${n.link}" target="_blank" rel="noopener"><div class="t">${n.t}</div><div class="m"><span class="tag ${c}">${l}</span><span>${n.src}</span><span>${a}</span></div></a>`}).join('');
+    $('err').innerHTML='';
+  }catch(e){
+    $('err').innerHTML='<div class="err">Could not load live data. Check your internet connection. Retrying in a minute.</div>';
+  }
+}
+function tick(){
+  left--; if(left<=0){left=REFRESH;refresh()}
+  $('ring').style.strokeDashoffset=94.25*(1-left/REFRESH);
+  $('clock').textContent=ist().p.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' IST';
+}
+refresh();setInterval(tick,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){left=REFRESH;refresh()}});
+</script>
+</body>
+</html>
