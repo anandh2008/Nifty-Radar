@@ -30,7 +30,7 @@ jobs:
         run: npx cap add android
 
       - name: Generate icon and splash screen
-        run: npx capacitor-assets generate --android --splashBackgroundColor '#000000' --splashBackgroundColorDark '#000000'
+        run: npx --yes @capacitor/assets@3.0.5 generate --android --splashBackgroundColor '#000000' --splashBackgroundColorDark '#000000'
 
       - name: Sync web files
         run: npx cap sync android
