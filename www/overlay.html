@@ -1,0 +1,141 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;background:transparent;font-family:system-ui,'Noto Sans Tamil',sans-serif;color:#EEF2FF;-webkit-user-select:none;user-select:none;overflow:hidden}
+.box{width:182px;height:112px;margin:4px;box-sizing:border-box;padding:7px 10px;border-radius:16px;background:linear-gradient(160deg,#16213F,#080D1C);border:1.5px solid var(--c,#25335F);box-shadow:0 0 12px var(--c,transparent);position:relative}
+.r1{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:700;letter-spacing:.06em;color:#8D9ACB;height:14px}
+#x{width:22px;height:18px;text-align:right;font-size:12px;color:#8D9ACB}
+#vd{font-size:19px;font-weight:800;margin-top:2px;line-height:22px;white-space:nowrap}
+#pr{font-size:11px;color:#C9D2F5;height:14px}
+#bars{display:flex;align-items:flex-end;gap:1px;height:30px;margin-top:3px}
+#bars i{flex:1;min-width:1px;border-radius:1px;opacity:.9}
+.pb{display:flex;height:5px;border-radius:5px;overflow:hidden;margin-top:4px;background:#25335F}
+.pb i{display:block;height:100%}
+.lb{display:flex;justify-content:space-between;font-size:9px;font-weight:700;margin-top:2px}
+</style></head><body>
+<div class="box" id="box"><div class="r1"><span id="nm"></span><span id="x" onclick="Android.close()">&#10005;</span></div>
+<div id="vd">...</div><div id="pr"></div><div id="bars"></div>
+<div class="pb"><i id="pbu" style="background:#2DE0B0;width:0"></i><i id="pbs" style="background:#FFC857;width:0"></i><i id="pbe" style="background:#FF6B7A;width:0"></i></div>
+<div class="lb"><span id="lb" style="color:#2DE0B0"></span><span id="le" style="color:#FF6B7A"></span></div></div>
+<script>
+const SYM={nifty:'^NSEI',sensex:'^BSESN',spx:'^GSPC',ixic:'^IXIC',n225:'^N225',hsi:'^HSI',crude:'CL=F',inr:'INR=X',vix:'^INDIAVIX',tnx:'^TNX'};
+const LEX={'record high':3,'surge':2,'soar':2,'rally':2,'jump':2,'gain':1,'gains':1,'rise':1,'rises':1,'climb':1,'advance':1,'higher':1,'bullish':2,'upbeat':1,'strong':1,'inflow':1,'rate cut':2,'recover':1,'optimism':1,'buying':1,'beat':1,'upgrade':1,'ceasefire':2,'deal':1,'green':1,'positive':1,'boost':1,'fears ease':2,'worries ease':2,'crash':-3,'plunge':-3,'rout':-3,'panic':-3,'slump':-2,'tumble':-2,'selloff':-2,'sell-off':-2,'bearish':-2,'rate hike':-2,'war':-2,'tariff':-2,'sanction':-2,'fall':-1,'falls':-1,'drop':-1,'decline':-1,'slide':-1,'slips':-1,'lower':-1,'weak':-1,'outflow':-1,'inflation':-1,'tension':-1,'loss':-1,'fear':-1,'red':-1,'downgrade':-1,'warning':-1,'selling':-1,'worry':-1,'concern':-1};
+const TRUST=['economic times','moneycontrol','mint','reuters','bloomberg','cnbc','business standard','financial express','ndtv profit'];
+const FEEDS=[
+ {n:'Economic Times',u:'https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms'},
+ {n:'Moneycontrol',u:'https://www.moneycontrol.com/rss/marketreports.xml'},
+ {n:'Mint',u:'https://www.livemint.com/rss/markets'},
+ ...['Nifty Sensex','Indian stock market','FII DII India','Wall Street crude oil rupee','RBI Fed rate India market','Gift Nifty'].map(q=>({n:'',u:'https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:1d')+'&hl=en-IN&gl=IN&ceid=IN:en'}))
+];
+
+let left=0;
+const $=id=>document.getElementById(id),clamp=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x));
+const fmt=(n,d=2)=>n.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+
+async function get(url){
+  const f=u=>{const c=new AbortController(),to=setTimeout(()=>c.abort(),12000);
+    return fetch(u,{signal:c.signal}).then(r=>{clearTimeout(to);if(!r.ok)throw 0;return r})};
+  try{return await f(url)}catch(e){return await f('https://api.allorigins.win/raw?url='+encodeURIComponent(url))}
+}
+async function quote(s){
+  const r=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(s)+'?interval=1m&range=1d');
+  const c=(await r.json()).chart.result[0],m=c.meta,q=c.indicators.quote[0],cl=[],hi=[],lo=[],vo=[];
+  (q.close||[]).forEach((v,i)=>{if(v!=null){cl.push(v);hi.push(q.high[i]??v);lo.push(q.low[i]??v);vo.push(q.volume?.[i]||0)}});
+  const price=m.regularMarketPrice,prev=m.chartPreviousClose||m.previousClose;
+  return{price,prev,pct:(price-prev)/prev*100,closes:cl,highs:hi,lows:lo,vols:vo}
+}
+const DC={};
+async function daily(k){
+  if(DC[k]&&Date.now()-DC[k].at<18e5)return DC[k].v;
+  try{const r=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(SYM[k])+'?interval=1d&range=5d');
+    const c=(await r.json()).chart.result[0],q=c.indicators.quote[0],prev=c.meta.chartPreviousClose;let b=-1,d=1e18;
+    q.close.forEach((v,i)=>{if(v!=null&&Math.abs(v-prev)<d){d=Math.abs(v-prev);b=i}});
+    const v=b>=0?{h:q.high[b],l:q.low[b],c:q.close[b]}:null;DC[k]={at:Date.now(),v};return v}
+  catch(e){return DC[k]?.v||null}
+}
+async function news(){
+  const seen=new Set(),out=[];
+  const res=await Promise.allSettled(FEEDS.map(f=>get(f.u).then(r=>r.text())));
+  res.forEach((r,i)=>{if(r.status!=='fulfilled')return;
+    const d=new DOMParser().parseFromString(r.value,'text/xml');
+    d.querySelectorAll('item').forEach(it=>{
+      const tt=(it.querySelector('title')?.textContent||'').trim();
+      const k=tt.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45);if(!tt||seen.has(k))return;seen.add(k);
+      const src=it.querySelector('source')?.textContent||FEEDS[i].n;
+      const date=new Date(it.querySelector('pubDate')?.textContent||Date.now());
+      if(Date.now()-date>24*36e5)return;
+      out.push({t:tt.replace(/ - [^-]+$/,''),src,date,link:it.querySelector('link')?.textContent||'#',s:score(tt),trust:TRUST.some(x=>src.toLowerCase().includes(x))?1.3:1});
+    });
+  });
+  return out.sort((a,b)=>b.date-a.date).slice(0,60);
+}
+function score(x){x=' '+x.toLowerCase()+' ';let v=0;for(const w in LEX){if(x.includes(w))v+=LEX[w]}return clamp(v/3)}
+function sentiment(list){
+  let a=0,w=0;const now=Date.now();
+  list.forEach(n=>{const h=Math.max(0,(now-n.date)/36e5),k=Math.exp(-h/2.5)*n.trust*(h<.25?1.8:1);a+=n.s*k;w+=k});
+  return w?clamp(a/w*1.8):0
+}
+function ema(a,n){const k=2/(n+1);let e=a[0];const o=[e];for(let i=1;i<a.length;i++){e=a[i]*k+e*(1-k);o.push(e)}return o}
+function rsiCalc(a,n=14){if(a.length<n+1)return null;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];d>0?g+=d:l-=d}return l===0?100:100-100/(1+g/l)}
+const sg=(x,d=2)=>(x>=0?'+':'')+x.toFixed(d);
+function signals(q,g,dl,sent,fresh){
+  const S=[],add=(id,v,w,d)=>{if(v==null||isNaN(v))return;S.push({id,v:clamp(v),w,d})};
+  const c=q.closes,n=c.length;
+  add('day',q.pct/0.8,1.2,sg(q.pct)+'%');
+  if(n>=26){
+    const e9=ema(c,9),e21=ema(c,21),df=(e9[n-1]-e21[n-1])/e21[n-1]*100;add('ema',df/0.03,1.2,sg(df,3)+'%');
+    const e12=ema(c,12),e26=ema(c,26),ln=e12.map((v,i)=>v-e26[i]),sl=ema(ln,9),h=ln[n-1]-sl[n-1];add('macd',h/(q.price*0.00008),1.2,sg(h));
+  }
+  const r=rsiCalc(c);if(r!=null)add('rsi',r>70?-.3:r<30?.3:(r-50)/20,.8,r.toFixed(1));
+  if(n>=5){
+    const sv=q.vols.reduce((a,b)=>a+b,0),vw=sv>0?c.reduce((a,v,i)=>a+v*q.vols[i],0)/sv:c.reduce((a,b)=>a+b,0)/n,dv=(q.price-vw)/vw*100;
+    add('vwap',dv/0.15,1,sg(dv)+'%');
+    const hi=Math.max(...q.highs),lo=Math.min(...q.lows);if(hi>lo){const p=(q.price-lo)/(hi-lo);add('range',(p-.5)*2,.7,Math.round(p*100)+'%')}
+    const gp=(c[0]-q.prev)/q.prev*100;add('gap',gp/0.4,.8,sg(gp)+'%');
+  }
+  if(n>=16){const m=(c[n-1]-c[n-16])/c[n-16]*100;add('mom',m/0.12,1,sg(m)+'%')}
+  if(dl){const P=(dl.h+dl.l+dl.c)/3;add('pivot',(q.price-P)/P*100/0.3,1,fmt(P,0))}
+  [['spx',0,1.5,1.2],['ixic',0,1.5,.8],['n225',0,1.5,.6],['hsi',0,1.5,.6],['crude',1,2,.7],['inr',1,.3,.7],['vix',1,5,1],['tnx',1,2,.5]].forEach(([k,inv,th,w])=>{
+    const x=g[k];if(x)add(k,(inv?-1:1)*x.pct/th,w,sg(x.pct)+'%')});
+  add('news',sent/0.35,2.2,sg(sent));
+  if(fresh!=null)add('fresh',fresh/0.35,1.5,sg(fresh));
+  return S
+}
+function verdict(S){
+  const W=S.reduce((a,x)=>a+x.w,0),s=S.reduce((a,x)=>a+x.v*x.w,0)/(W||1);
+  const bull=S.filter(x=>x.v>.25).length,bear=S.filter(x=>x.v<-.25).length;
+  const agree=Math.max(bull,bear)/(S.length||1);
+  return{S,s:clamp(s*1.6),dir:s>.14?'bull':s<-.14?'bear':'side',bull,bear,neu:S.length-bull-bear,conf:Math.round(clamp(50+Math.abs(s)*55+(agree-.5)*20,50,90))}
+}
+
+const Q=new URLSearchParams(location.search),SYMK=Q.get('s')||'nifty',TA=Q.get('l')==='ta';
+const NAME={nifty:'NIFTY 50',sensex:'SENSEX'}[SYMK]||'NIFTY 50';
+const W={bull:TA?'ஏற்றம்':'BULLISH',bear:TA?'இறக்கம்':'BEARISH',side:TA?'பக்கவாட்டு':'SIDEWAYS'};
+$('nm').textContent=NAME;
+function probs(s){const a=Math.min(Math.abs(s),1),side=clamp(.5-.9*a,.15,.5),bull=(1-side)*(1+clamp(s*1.5))/2;const B=Math.round(bull*100),S=Math.round(side*100);return{B,S,E:100-B-S}}
+function draw(q,v){
+  const c=v.dir==='bull'?'#2DE0B0':v.dir==='bear'?'#FF6B7A':'#FFC857';
+  $('box').style.setProperty('--c',c);
+  $('vd').textContent=(v.dir==='bull'?'▲ ':v.dir==='bear'?'▼ ':'● ')+W[v.dir];$('vd').style.color=c;
+  const up=q.pct>=0;$('pr').innerHTML=fmt(q.price,0)+' <span style="color:'+(up?'#2DE0B0':'#FF6B7A')+'">'+sg(q.pct)+'% · '+v.conf+'%</span>';
+  const cl=q.closes.slice(-31),df=[];for(let i=1;i<cl.length;i++)df.push(cl[i]-cl[i-1]);
+  const mx=Math.max(...df.map(Math.abs),1e-9);
+  $('bars').innerHTML=df.map(x=>'<i style="height:'+Math.max(3,Math.abs(x)/mx*30)+'px;background:'+(x>=0?'#2DE0B0':'#FF6B7A')+'"></i>').join('');
+  const p=probs(v.s);$('pbu').style.width=p.B+'%';$('pbs').style.width=p.S+'%';$('pbe').style.width=p.E+'%';
+  $('lb').textContent=(TA?'ஏற்றம் ':'Bull ')+p.B+'%';$('le').textContent=p.E+'% '+(TA?'இறக்கம்':'Bear');
+}
+let busy=false;
+async function run(){
+  if(busy)return;busy=true;
+  try{
+    const keys=Object.keys(SYM);
+    const [qs,nw,dl]=await Promise.all([Promise.allSettled(keys.map(k=>quote(SYM[k]))),news().catch(()=>[]),daily(SYMK)]);
+    const g={};keys.forEach((k,i)=>{if(qs[i].status==='fulfilled')g[k]=qs[i].value});
+    const q=g[SYMK];if(!q)throw 0;
+    const f1=nw.filter(n=>Date.now()-n.date<36e5),sent=sentiment(nw),fresh=f1.length>=2?sentiment(f1):null;
+    draw(q,verdict(signals(q,g,dl,sent,fresh)));
+  }catch(e){$('pr').textContent='offline'}
+  finally{busy=false}
+}
+run();setInterval(run,60000);
+</script></body></html>
