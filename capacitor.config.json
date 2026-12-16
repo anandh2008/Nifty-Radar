@@ -1,0 +1,6 @@
+{
+  "appId": "com.niftyradar.app",
+  "appName": "Nifty Radar",
+  "webDir": "www",
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}
