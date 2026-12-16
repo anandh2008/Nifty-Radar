@@ -1,6 +1,6 @@
 {
   "name": "mr-stock",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "private": true,
   "dependencies": {
     "@capacitor/android": "^6.1.2",
