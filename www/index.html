@@ -33,7 +33,7 @@ h1 i{font-style:normal;color:var(--saf)}
 .fbtn{margin-left:8px;padding:3px 9px;border-radius:99px;border:1px solid var(--saf);background:#ffa53a1a;color:var(--saf);font:700 11px 'DM Sans','Noto Sans Tamil',sans-serif}
 .top{cursor:pointer}
 .toast{position:fixed;left:14px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom));background:var(--ink);color:#080D1C;padding:12px 14px;border-radius:14px;font-size:13px;font-weight:700;z-index:30;text-align:center}.toast[hidden]{display:none}
-.spark{width:46%;height:64px}
+.spw{width:46%}.spark{width:100%;height:64px}
 .verdict{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
 .gauge{width:150px;height:92px}
 .needle{transform-origin:75px 78px;transition:transform 1.2s cubic-bezier(.2,.9,.3,1.2)}
@@ -129,7 +129,7 @@ en:{fOld:'This APK has no widget support yet. Rebuild it with the native folder.
  conf:'confidence',why:'Why this call',bull:'Bullish',bear:'Bearish',side:'Sideways',nb:'bullish',nr:'bearish',nn:'neutral',ok:'Confirmed',mix:'Mixed signals',
  pos:'Positive',neg:'Negative',neu:'Neutral',new:'New',mp:'Positive',mm:'Negative',mx:'Mixed',hl:'headlines',hr:'in the last hour',
  agoM:'{n}m ago',agoH:'{n}h ago',upd:'Updated {t}',next:'next in {n}s',
- note:'Updates every 60 seconds from Yahoo Finance, Economic Times, Moneycontrol, Mint and Google News. This is a probability estimate, not financial advice.',
+ note:'Prices and verdict refresh every 2 seconds during market hours. News and global cues refresh every 60 seconds from Yahoo Finance, Economic Times, Moneycontrol, Mint and Google News. This is a probability estimate, not financial advice.',
  err:'Could not load live data. Check your internet connection. Retrying in a minute.',
  gUp:'gap-up',gDn:'gap-down',gFl:'flat',wUp:'upward',wDn:'downward',wSd:'range-bound',
  wClosed:'Market closed. Next open 9:15 AM IST, expecting a {g} start.',wPre:'Pre-open. Expect a {g} open at 9:15 AM IST.',
@@ -140,7 +140,7 @@ ta:{fOld:'இந்த APK-வில் விட்ஜெட் ஆதரவு
  conf:'நம்பகத்தன்மை',why:'இந்தக் கணிப்புக்கான காரணம்',bull:'ஏற்றம்',bear:'இறக்கம்',side:'பக்கவாட்டு',nb:'ஏற்றம்',nr:'இறக்கம்',nn:'நடுநிலை',ok:'உறுதிப்படுத்தப்பட்டது',mix:'கலவையான சமிக்ஞைகள்',
  pos:'நேர்மறை',neg:'எதிர்மறை',neu:'நடுநிலை',new:'புதியது',mp:'நேர்மறை',mm:'எதிர்மறை',mx:'கலவை',hl:'செய்திகள்',hr:'கடந்த ஒரு மணி நேரத்தில்',
  agoM:'{n} நிமி முன்',agoH:'{n} மணி முன்',upd:'புதுப்பிப்பு {t}',next:'அடுத்து {n} வி',
- note:'Yahoo Finance, Economic Times, Moneycontrol, Mint மற்றும் Google News-இலிருந்து ஒவ்வொரு 60 விநாடிக்கும் புதுப்பிக்கப்படுகிறது. இது ஒரு நிகழ்தகவு மதிப்பீடு மட்டுமே, நிதி ஆலோசனை அல்ல.',
+ note:'சந்தை நேரத்தில் விலையும் கணிப்பும் ஒவ்வொரு 2 விநாடிக்கும் புதுப்பிக்கப்படும். செய்தி மற்றும் உலகச் சந்தை தரவு Yahoo Finance, Economic Times, Moneycontrol, Mint, Google News-இலிருந்து ஒவ்வொரு 60 விநாடிக்கும் புதுப்பிக்கப்படுகிறது. இது ஒரு நிகழ்தகவு மதிப்பீடு மட்டுமே, நிதி ஆலோசனை அல்ல.',
  err:'நேரடித் தரவை ஏற்ற முடியவில்லை. இணைய இணைப்பைச் சரிபார்க்கவும். ஒரு நிமிடத்தில் மீண்டும் முயற்சிக்கும்.',
  gUp:'ஏற்றத்துடன்',gDn:'இறக்கத்துடன்',gFl:'சமமாக',wUp:'மேல்நோக்கி',wDn:'கீழ்நோக்கி',wSd:'பக்கவாட்டில்',
  wClosed:'சந்தை மூடப்பட்டுள்ளது. அடுத்த தொடக்கம் காலை 9:15 (IST); {g} தொடக்கம் எதிர்பார்க்கப்படுகிறது.',wPre:'சந்தை தொடங்கும் முன். காலை 9:15-க்கு {g} தொடங்க வாய்ப்பு.',
@@ -179,6 +179,10 @@ async function daily(k){
     q.close.forEach((v,i)=>{if(v!=null&&Math.abs(v-prev)<d){d=Math.abs(v-prev);b=i}});
     const v=b>=0?{h:q.high[b],l:q.low[b],c:q.close[b]}:null;DC[k]={at:Date.now(),v};return v}
   catch(e){return DC[k]?.v||null}
+}
+async function fastPrice(sym){
+  const r=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?interval=1d&range=1d&_='+Date.now());
+  return (await r.json()).chart.result[0].meta.regularMarketPrice
 }
 async function news(){
   const seen=new Set(),out=[];
@@ -253,16 +257,25 @@ function gauge(s){
   <g class="needle" style="transform:rotate(${s*80}deg)"><line x1="75" y1="78" x2="75" y2="30" stroke="#EEF2FF" stroke-width="3" stroke-linecap="round"/></g>
   <circle cx="75" cy="78" r="7" fill="#EEF2FF"/></svg>`
 }
-function card(name,q,p,k){
-  const up=q.pct>=0,cls=p.dir==='bull'?'up':p.dir==='bear'?'dn':'fl',bar=p.dir==='bull'?'var(--up)':p.dir==='bear'?'var(--dn)':'var(--flat)';
-  const rows=p.S.map(x=>{const a=x.v>.25?'up':x.v<-.25?'dn':'';return`<div class="sig"><span class="arr ${a}">${a==='up'?'▲':a==='dn'?'▼':'–'}</span><span class="n">${t(x.id)}</span><span class="d">${x.d}</span></div>`}).join('');
-  return`<div class="card"><div class="top" onclick="floatOn('${k}')"><div><div class="name">${name} <button class="fbtn" type="button">⧉ ${t('float')}</button></div><div class="price num">${fmt(q.price)}</div>
-  <div class="chg ${up?'up':'dn'}">${up?'▲':'▼'} ${fmt(Math.abs(q.price-q.prev))} (${fmt(Math.abs(q.pct))}%)</div></div>${spark(q.closes,up)}</div>
-  <div class="verdict">${gauge(p.s)}<div><div class="v-title num ${cls}">${t(p.dir==='side'?'side':p.dir)}</div>
-  <div class="v-sub">${p.conf}% ${t('conf')} · ${p.conf>=70?t('ok'):t('mix')}</div><div class="bar"><b style="width:${p.conf}%;background:${bar}"></b></div></div></div>
-  <div class="cnt"><span class="up">${p.bull} ${t('nb')}</span><span class="dn">${p.bear} ${t('nr')}</span><span>${p.neu} ${t('nn')}</span></div>
-  <div class="win">${windowText(p.dir)}</div>
-  <details><summary>${t('why')} (${p.S.length})</summary>${rows}</details></div>`
+function card(name,k){
+  return`<div class="card"><div class="top" onclick="floatOn('${k}')"><div><div class="name">${name} <button class="fbtn" type="button">⧉ ${t('float')}</button></div><div class="price num" id="p-${k}"></div><div class="chg" id="c-${k}"></div></div><div class="spw" id="sp-${k}"></div></div>
+  <div class="verdict"><div id="g-${k}">${gauge(0)}</div><div><div class="v-title num" id="vt-${k}"></div><div class="v-sub" id="vs-${k}"></div><div class="bar"><b id="vb-${k}"></b></div></div></div>
+  <div class="cnt" id="cn-${k}"></div><div class="win" id="w-${k}"></div>
+  <details><summary id="sm-${k}"></summary><div id="rw-${k}"></div></details></div>`
+}
+function fill(k,q,p){
+  const up=q.pct>=0,cls=p.dir==='bull'?'up':p.dir==='bear'?'dn':'fl',col=p.dir==='bull'?'var(--up)':p.dir==='bear'?'var(--dn)':'var(--flat)';
+  $('p-'+k).textContent=fmt(q.price);
+  const c=$('c-'+k);c.className='chg '+(up?'up':'dn');c.textContent=(up?'▲ ':'▼ ')+fmt(Math.abs(q.price-q.prev))+' ('+fmt(Math.abs(q.pct))+'%)';
+  $('sp-'+k).innerHTML=spark(q.closes,up);
+  const vt=$('vt-'+k);vt.className='v-title num '+cls;vt.textContent=t(p.dir);
+  $('vs-'+k).textContent=p.conf+'% '+t('conf')+' · '+(p.conf>=70?t('ok'):t('mix'));
+  const vb=$('vb-'+k);vb.style.width=p.conf+'%';vb.style.background=col;
+  $('cn-'+k).innerHTML=`<span class="up">${p.bull} ${t('nb')}</span><span class="dn">${p.bear} ${t('nr')}</span><span>${p.neu} ${t('nn')}</span>`;
+  $('w-'+k).textContent=windowText(p.dir);
+  const nd=document.querySelector('#g-'+k+' .needle');if(nd)nd.style.transform='rotate('+(p.s*80)+'deg)';
+  $('sm-'+k).textContent=t('why')+' ('+p.S.length+')';
+  $('rw-'+k).innerHTML=p.S.map(x=>{const a=x.v>.25?'up':x.v<-.25?'dn':'';return`<div class="sig"><span class="arr ${a}">${a==='up'?'▲':a==='dn'?'▼':'–'}</span><span class="n">${t(x.id)}</span><span class="d">${x.d}</span></div>`}).join('');
 }
 function chip(k,q,inv,dec=2){const good=inv?q.pct<0:q.pct>=0;
   return`<div class="chip"><small>${t(k)}</small><div class="num">${fmt(q.price,dec)} <span class="${good?'up':'dn'}" style="font-size:13px">${sg(q.pct)}%</span></div></div>`}
@@ -313,7 +326,7 @@ function render(){
   statics();if(!ST)return;
   const {g,nw,dl,sent,fresh,upd}=ST;
   const vN=verdict(signals(g.nifty,g,dl.nifty,sent,fresh)),vS=verdict(signals(g.sensex,g,dl.sensex,sent,fresh));
-  $('idx').innerHTML=card('Nifty 50',g.nifty,vN,'nifty')+card('Sensex',g.sensex,vS,'sensex');
+  $('idx').innerHTML=card('Nifty 50','nifty')+card('Sensex','sensex');fill('nifty',g.nifty,vN);fill('sensex',g.sensex,vS);
   $('rep').innerHTML=report(g,nw,vN,vS);
   $('cues').innerHTML=['spx','ixic','n225','hsi'].filter(k=>g[k]).map(k=>chip(k,g[k],false,0)).join('')+
     [['crude'],['inr'],['vix'],['tnx']].filter(([k])=>g[k]).map(([k])=>chip(k,g[k],true)).join('');
@@ -344,20 +357,42 @@ function tick(){
   $('ring').style.strokeDashoffset=94.25*(1-left/REFRESH);
   $('clock').textContent=ist().p.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' IST';
 }
-const OV=(window.Capacitor&&window.Capacitor.registerPlugin)?window.Capacitor.registerPlugin('Overlay'):null;
+function getOV(){const C=window.Capacitor;if(!C)return null;return (C.Plugins&&C.Plugins.Overlay)||(C.registerPlugin?C.registerPlugin('Overlay'):null)}
 function toast(m){const e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{e.hidden=true},3500)}
 async function floatOn(k){
-  if(!OV){toast(t('fNo'));return}
+  if(!window.Capacitor){toast(t('fNo'));return}
+  const OV=getOV();
+  if(!OV){toast(t('fOld'));return}
   try{
     const r=await OV.canDraw();
     if(!r.value){toast(t('fPerm'));await OV.requestPermission();return}
     await OV.show({symbol:k,lang});toast(t('fOn'));
   }catch(e){const m=String((e&&e.message)||e);toast(/implemented|not available|unavailable/i.test(m)?t('fOld'):m)}
 }
+function marketOpen(){const {d,m}=ist();return d>0&&d<6&&m>=550&&m<=935}
+function liveUpdate(){
+  if(!ST)return;const {g,dl,sent,fresh}=ST;
+  fill('nifty',g.nifty,verdict(signals(g.nifty,g,dl.nifty,sent,fresh)));
+  fill('sensex',g.sensex,verdict(signals(g.sensex,g,dl.sensex,sent,fresh)));
+  $('upd').textContent=t('upd',{t:new Date().toLocaleTimeString('en-IN')});
+}
+let fastMs=2000,fastBusy=false;
+async function fast(){
+  if(fastBusy||!ST||document.hidden||!marketOpen())return;
+  fastBusy=true;
+  try{
+    const ks=['nifty','sensex'],ps=await Promise.all(ks.map(k=>fastPrice(SYM[k])));
+    ks.forEach((k,i)=>{const q=ST.g[k],p=ps[i];if(!p)return;q.price=p;q.pct=(p-q.prev)/q.prev*100;
+      const n=q.closes.length;if(n){q.closes[n-1]=p;q.highs[n-1]=Math.max(q.highs[n-1],p);q.lows[n-1]=Math.min(q.lows[n-1],p)}});
+    liveUpdate();fastMs=2000;
+  }catch(e){fastMs=Math.min(fastMs*2,15000)}
+  finally{fastBusy=false}
+}
+function fastLoop(){fast().finally(()=>setTimeout(fastLoop,fastMs))}
 function openSet(o){$('sheet').hidden=!o}
 $('gear').onclick=()=>openSet(true);$('sb').onclick=$('sClose').onclick=()=>openSet(false);
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem('lang',lang)}catch(e){}render()});
-statics();refresh();setInterval(tick,1000);
+statics();refresh();setInterval(tick,1000);setTimeout(fastLoop,3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){left=REFRESH;refresh()}});
 </script>
 </body>

@@ -57,6 +57,10 @@ async function daily(k){
     const v=b>=0?{h:q.high[b],l:q.low[b],c:q.close[b]}:null;DC[k]={at:Date.now(),v};return v}
   catch(e){return DC[k]?.v||null}
 }
+async function fastPrice(sym){
+  const r=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?interval=1d&range=1d&_='+Date.now());
+  return (await r.json()).chart.result[0].meta.regularMarketPrice
+}
 async function news(){
   const seen=new Set(),out=[];
   const res=await Promise.allSettled(FEEDS.map(f=>get(f.u).then(r=>r.text())));
@@ -128,7 +132,7 @@ function draw(q,v){
   const p=probs(v.s);$('pbu').style.width=p.B+'%';$('pbs').style.width=p.S+'%';$('pbe').style.width=p.E+'%';
   $('lb').textContent=(TA?'ஏற்றம் ':'Bull ')+p.B+'%';$('le').textContent=p.E+'% '+(TA?'இறக்கம்':'Bear');
 }
-let busy=false;
+let busy=false,ST2=null,fms=2000,fb=false;
 async function run(){
   if(busy)return;busy=true;
   try{
@@ -137,9 +141,21 @@ async function run(){
     const g={};keys.forEach((k,i)=>{if(qs[i].status==='fulfilled')g[k]=qs[i].value});
     const q=g[SYMK];if(!q)throw 0;
     const f1=nw.filter(n=>Date.now()-n.date<36e5),sent=sentiment(nw),fresh=f1.length>=2?sentiment(f1):null;
-    draw(q,verdict(signals(q,g,dl,sent,fresh)));
+    ST2={g,q,dl,sent,fresh};draw(q,verdict(signals(q,g,dl,sent,fresh)));
   }catch(e){$('pr').textContent='offline'}
   finally{busy=false}
 }
-run();setInterval(run,60000);
+function mOpen(){const p=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));const d=p.getDay(),m=p.getHours()*60+p.getMinutes();return d>0&&d<6&&m>=550&&m<=935}
+async function fast(){
+  if(fb||!ST2||!mOpen())return;fb=true;
+  try{
+    const p=await fastPrice(SYM[SYMK]),q=ST2.q;
+    if(p){q.price=p;q.pct=(p-q.prev)/q.prev*100;const n=q.closes.length;if(n){q.closes[n-1]=p;q.highs[n-1]=Math.max(q.highs[n-1],p);q.lows[n-1]=Math.min(q.lows[n-1],p)}
+      draw(q,verdict(signals(q,ST2.g,ST2.dl,ST2.sent,ST2.fresh)))}
+    fms=2000;
+  }catch(e){fms=Math.min(fms*2,15000)}
+  finally{fb=false}
+}
+function loop(){fast().finally(()=>setTimeout(loop,fms))}
+run();setInterval(run,60000);setTimeout(loop,3000);
 </script></body></html>
