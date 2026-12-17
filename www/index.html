@@ -62,6 +62,7 @@ h2{font-size:17px;margin:22px 2px 10px}
 .news .m{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin-top:7px;flex-wrap:wrap}
 .tag{padding:2px 8px;border-radius:99px;font-weight:700;font-size:11px;background:#ffffff10}
 .tag.up{background:#2de0b01f}.tag.dn{background:#ff6b7a22}
+.news a.fresh{animation:fl 2.5s ease-out}@keyframes fl{from{background:#ffa53a44}}
 .note{font-size:12px;color:var(--mute);line-height:1.5;text-align:center;margin-top:22px}
 .err{background:#ff6b7a1a;border:1px solid #ff6b7a55;border-radius:14px;padding:12px;font-size:13px;margin-bottom:12px}
 .skel{height:180px;border-radius:22px;background:linear-gradient(90deg,var(--panel),var(--panel2),var(--panel));background-size:200% 100%;animation:sh 1.4s infinite;margin-bottom:14px}
@@ -117,30 +118,36 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--saf);outline-
 const REFRESH=60;
 const SYM={nifty:'^NSEI',sensex:'^BSESN',spx:'^GSPC',ixic:'^IXIC',n225:'^N225',hsi:'^HSI',crude:'CL=F',inr:'INR=X',vix:'^INDIAVIX',tnx:'^TNX'};
 const LEX={'record high':3,'surge':2,'soar':2,'rally':2,'jump':2,'gain':1,'gains':1,'rise':1,'rises':1,'climb':1,'advance':1,'higher':1,'bullish':2,'upbeat':1,'strong':1,'inflow':1,'rate cut':2,'recover':1,'optimism':1,'buying':1,'beat':1,'upgrade':1,'ceasefire':2,'deal':1,'green':1,'positive':1,'boost':1,'fears ease':2,'worries ease':2,'crash':-3,'plunge':-3,'rout':-3,'panic':-3,'slump':-2,'tumble':-2,'selloff':-2,'sell-off':-2,'bearish':-2,'rate hike':-2,'war':-2,'tariff':-2,'sanction':-2,'fall':-1,'falls':-1,'drop':-1,'decline':-1,'slide':-1,'slips':-1,'lower':-1,'weak':-1,'outflow':-1,'inflation':-1,'tension':-1,'loss':-1,'fear':-1,'red':-1,'downgrade':-1,'warning':-1,'selling':-1,'worry':-1,'concern':-1};
-const TRUST=['economic times','moneycontrol','mint','reuters','bloomberg','cnbc','business standard','financial express','ndtv profit'];
+const TRUST=['economic times','moneycontrol','mint','reuters','bloomberg','cnbc','cnbc-tv18','business standard','financial express','ndtv profit','zee business','et now','business today'];
+const CH=['cnbctv18.com','zeebiz.com','ndtvprofit.com','etnownews.com','businesstoday.in','bloomberg.com','business-standard.com','moneycontrol.com'];
+const gn=q=>'https://news.google.com/rss/search?q='+encodeURIComponent(q)+'&hl=en-IN&gl=IN&ceid=IN:en';
+const PRI=2;
 const FEEDS=[
+ {n:'News channels',u:gn('('+CH.map(x=>'site:'+x).join(' OR ')+') (Nifty OR Sensex OR "stock market") when:1d')},
+ {n:'Live updates',u:gn('("stock market live" OR "Sensex live" OR "Nifty live" OR "market live updates") when:1d')},
  {n:'Economic Times',u:'https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms'},
  {n:'Moneycontrol',u:'https://www.moneycontrol.com/rss/marketreports.xml'},
  {n:'Mint',u:'https://www.livemint.com/rss/markets'},
- ...['Nifty Sensex','Indian stock market','FII DII India','Wall Street crude oil rupee','RBI Fed rate India market','Gift Nifty'].map(q=>({n:'',u:'https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:1d')+'&hl=en-IN&gl=IN&ceid=IN:en'}))
+ ...CH.map(x=>({n:'',u:gn('site:'+x+' (Nifty OR Sensex OR market) when:1d')})),
+ ...['Nifty Sensex','Indian stock market','FII DII India','Wall Street crude oil rupee','RBI Fed rate India market','Gift Nifty'].map(q=>({n:'',u:gn(q+' when:1d')}))
 ];
 const D={
-en:{fOld:'This APK has no widget support yet. Rebuild it with the native folder.',float:'Float',fNo:'The floating widget works only in the Android app.',fPerm:'Turn on Display over other apps for Mr Stock, come back and tap again.',fOn:'Floating widget started. Open your trading app.',rep:'Next session report',repDate:'Next trading day',prob:'Scenario probabilities (analytical estimate, not guaranteed)',lvlP:'Pivot',res:'Resistance',sup:'Support',topPos:'Top 5 positive news',topNeg:'Top 5 negative news',gImpact:'Global market impact',gSup:'Supportive',gHead:'Headwind',gMix:'Mixed',fii:'FII/DII data is not available inside the app. Check NSE after 6 PM.',hol:'Exchange holidays are not checked.',basis:'Levels use the latest session high, low and close.',none:'No matching headlines',sub:'Settings',lang:'Language',close:'Done',auto:'Data refreshes automatically every 60 seconds.',cues:'Global cues',mood:'News mood',
+en:{fOld:'This APK has no widget support yet. Rebuild it with the native folder.',float:'Float',fNo:'The floating widget works only in the Android app.',fPerm:'Turn on Display over other apps for Mr Stock, come back and tap again.',fOn:'Floating widget started. Open your trading app.',rep:'Next session report',repDate:'Next trading day',prob:'Scenario probabilities (analytical estimate, not guaranteed)',lvlP:'Pivot',res:'Resistance',sup:'Support',topPos:'Top 5 positive news',topNeg:'Top 5 negative news',gImpact:'Global market impact',gSup:'Supportive',gHead:'Headwind',gMix:'Mixed',fii:'FII/DII data is not available inside the app. Check NSE after 6 PM.',hol:'Exchange holidays are not checked.',basis:'Levels use the latest session high, low and close.',none:'No matching headlines',sub:'Settings',lang:'Language',close:'Done',auto:'Price, news and the meter refresh every second during market hours.',cues:'Global cues',mood:'News mood',
  conf:'confidence',why:'Why this call',bull:'Bullish',bear:'Bearish',side:'Sideways',nb:'bullish',nr:'bearish',nn:'neutral',ok:'Confirmed',mix:'Mixed signals',
  pos:'Positive',neg:'Negative',neu:'Neutral',new:'New',mp:'Positive',mm:'Negative',mx:'Mixed',hl:'headlines',hr:'in the last hour',
  agoM:'{n}m ago',agoH:'{n}h ago',upd:'Updated {t}',next:'next in {n}s',
- note:'Prices and verdict refresh every 2 seconds during market hours. News and global cues refresh every 60 seconds from Yahoo Finance, Economic Times, Moneycontrol, Mint and Google News. This is a probability estimate, not financial advice.',
+ note:'Prices and verdict refresh every second during market hours. News and global cues refresh every 60 seconds from Yahoo Finance, Economic Times, Moneycontrol, Mint and Google News. This is a probability estimate, not financial advice.',
  err:'Could not load live data. Check your internet connection. Retrying in a minute.',
  gUp:'gap-up',gDn:'gap-down',gFl:'flat',wUp:'upward',wDn:'downward',wSd:'range-bound',
  wClosed:'Market closed. Next open 9:15 AM IST, expecting a {g} start.',wPre:'Pre-open. Expect a {g} open at 9:15 AM IST.',
  wOpen:'Opening hour (till 10:30). Bias is {w}; first-hour swings are sharpest.',wMid:'Midday (till 2:00 PM). Bias is {w}; moves are usually slower now.',wEnd:'Closing hour (till 3:30 PM). Bias is {w}; watch for a late move.',
  ema:'EMA 9/21 trend',macd:'MACD',rsi:'RSI (14)',vwap:'Price vs VWAP',pivot:'Pivot level',range:'Day range position',mom:'15-min momentum',gap:'Opening gap',day:'Day change',
  spx:'S&P 500',ixic:'Nasdaq',n225:'Nikkei 225',hsi:'Hang Seng',crude:'Crude oil',inr:'USD/INR',vix:'India VIX',tnx:'US 10Y yield',news:'News mood',fresh:'Breaking news (1h)'},
-ta:{fOld:'இந்த APK-வில் விட்ஜெட் ஆதரவு இல்லை. native folder-உடன் மீண்டும் build செய்யவும்.',float:'மிதக்கும் திரை',fNo:'மிதக்கும் திரை ஆண்ட்ராய்டு செயலியில் மட்டுமே வேலை செய்யும்.',fPerm:'Mr Stock-க்கு Display over other apps அனுமதியை இயக்கி, திரும்பி வந்து மீண்டும் தட்டவும்.',fOn:'மிதக்கும் திரை தொடங்கியது. உங்கள் டிரேடிங் செயலியைத் திறக்கவும்.',rep:'அடுத்த அமர்வு அறிக்கை',repDate:'அடுத்த வர்த்தக நாள்',prob:'சூழ்நிலை நிகழ்தகவுகள் (பகுப்பாய்வு மதிப்பீடு, உத்தரவாதம் இல்லை)',lvlP:'பிவோட்',res:'எதிர்ப்பு நிலை',sup:'ஆதரவு நிலை',topPos:'முதல் 5 நேர்மறை செய்திகள்',topNeg:'முதல் 5 எதிர்மறை செய்திகள்',gImpact:'உலகச் சந்தை தாக்கம்',gSup:'ஆதரவாக உள்ளது',gHead:'எதிர்ப்பு அழுத்தம்',gMix:'கலவையாக உள்ளது',fii:'FII/DII தரவு செயலியில் கிடைக்காது. மாலை 6 மணிக்குப் பிறகு NSE-ஐப் பார்க்கவும்.',hol:'பங்குச் சந்தை விடுமுறைகள் சரிபார்க்கப்படவில்லை.',basis:'நிலைகள் சமீபத்திய அமர்வின் உயர்வு, தாழ்வு, முடிவு விலையை அடிப்படையாகக் கொண்டவை.',none:'பொருத்தமான செய்திகள் இல்லை',sub:'அமைப்புகள்',lang:'மொழி',close:'முடிந்தது',auto:'தரவு ஒவ்வொரு 60 விநாடிக்கும் தானாக புதுப்பிக்கப்படும்.',cues:'உலகச் சந்தை சமிக்ஞைகள்',mood:'செய்தி மனநிலை',
+ta:{fOld:'இந்த APK-வில் விட்ஜெட் ஆதரவு இல்லை. native folder-உடன் மீண்டும் build செய்யவும்.',float:'மிதக்கும் திரை',fNo:'மிதக்கும் திரை ஆண்ட்ராய்டு செயலியில் மட்டுமே வேலை செய்யும்.',fPerm:'Mr Stock-க்கு Display over other apps அனுமதியை இயக்கி, திரும்பி வந்து மீண்டும் தட்டவும்.',fOn:'மிதக்கும் திரை தொடங்கியது. உங்கள் டிரேடிங் செயலியைத் திறக்கவும்.',rep:'அடுத்த அமர்வு அறிக்கை',repDate:'அடுத்த வர்த்தக நாள்',prob:'சூழ்நிலை நிகழ்தகவுகள் (பகுப்பாய்வு மதிப்பீடு, உத்தரவாதம் இல்லை)',lvlP:'பிவோட்',res:'எதிர்ப்பு நிலை',sup:'ஆதரவு நிலை',topPos:'முதல் 5 நேர்மறை செய்திகள்',topNeg:'முதல் 5 எதிர்மறை செய்திகள்',gImpact:'உலகச் சந்தை தாக்கம்',gSup:'ஆதரவாக உள்ளது',gHead:'எதிர்ப்பு அழுத்தம்',gMix:'கலவையாக உள்ளது',fii:'FII/DII தரவு செயலியில் கிடைக்காது. மாலை 6 மணிக்குப் பிறகு NSE-ஐப் பார்க்கவும்.',hol:'பங்குச் சந்தை விடுமுறைகள் சரிபார்க்கப்படவில்லை.',basis:'நிலைகள் சமீபத்திய அமர்வின் உயர்வு, தாழ்வு, முடிவு விலையை அடிப்படையாகக் கொண்டவை.',none:'பொருத்தமான செய்திகள் இல்லை',sub:'அமைப்புகள்',lang:'மொழி',close:'முடிந்தது',auto:'சந்தை நேரத்தில் விலை, செய்தி, மீட்டர் ஒவ்வொரு விநாடியும் புதுப்பிக்கப்படும்.',cues:'உலகச் சந்தை சமிக்ஞைகள்',mood:'செய்தி மனநிலை',
  conf:'நம்பகத்தன்மை',why:'இந்தக் கணிப்புக்கான காரணம்',bull:'ஏற்றம்',bear:'இறக்கம்',side:'பக்கவாட்டு',nb:'ஏற்றம்',nr:'இறக்கம்',nn:'நடுநிலை',ok:'உறுதிப்படுத்தப்பட்டது',mix:'கலவையான சமிக்ஞைகள்',
  pos:'நேர்மறை',neg:'எதிர்மறை',neu:'நடுநிலை',new:'புதியது',mp:'நேர்மறை',mm:'எதிர்மறை',mx:'கலவை',hl:'செய்திகள்',hr:'கடந்த ஒரு மணி நேரத்தில்',
  agoM:'{n} நிமி முன்',agoH:'{n} மணி முன்',upd:'புதுப்பிப்பு {t}',next:'அடுத்து {n} வி',
- note:'சந்தை நேரத்தில் விலையும் கணிப்பும் ஒவ்வொரு 2 விநாடிக்கும் புதுப்பிக்கப்படும். செய்தி மற்றும் உலகச் சந்தை தரவு Yahoo Finance, Economic Times, Moneycontrol, Mint, Google News-இலிருந்து ஒவ்வொரு 60 விநாடிக்கும் புதுப்பிக்கப்படுகிறது. இது ஒரு நிகழ்தகவு மதிப்பீடு மட்டுமே, நிதி ஆலோசனை அல்ல.',
+ note:'சந்தை நேரத்தில் விலையும் கணிப்பும் ஒவ்வொரு விநாடியும் புதுப்பிக்கப்படும். செய்தி மற்றும் உலகச் சந்தை தரவு Yahoo Finance, Economic Times, Moneycontrol, Mint, Google News-இலிருந்து ஒவ்வொரு 60 விநாடிக்கும் புதுப்பிக்கப்படுகிறது. இது ஒரு நிகழ்தகவு மதிப்பீடு மட்டுமே, நிதி ஆலோசனை அல்ல.',
  err:'நேரடித் தரவை ஏற்ற முடியவில்லை. இணைய இணைப்பைச் சரிபார்க்கவும். ஒரு நிமிடத்தில் மீண்டும் முயற்சிக்கும்.',
  gUp:'ஏற்றத்துடன்',gDn:'இறக்கத்துடன்',gFl:'சமமாக',wUp:'மேல்நோக்கி',wDn:'கீழ்நோக்கி',wSd:'பக்கவாட்டில்',
  wClosed:'சந்தை மூடப்பட்டுள்ளது. அடுத்த தொடக்கம் காலை 9:15 (IST); {g} தொடக்கம் எதிர்பார்க்கப்படுகிறது.',wPre:'சந்தை தொடங்கும் முன். காலை 9:15-க்கு {g} தொடங்க வாய்ப்பு.',
@@ -184,21 +191,33 @@ async function fastPrice(sym){
   const r=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?interval=1d&range=1d&_='+Date.now());
   return (await r.json()).chart.result[0].meta.regularMarketPrice
 }
-async function news(){
-  const seen=new Set(),out=[];
-  const res=await Promise.allSettled(FEEDS.map(f=>get(f.u).then(r=>r.text())));
-  res.forEach((r,i)=>{if(r.status!=='fulfilled')return;
-    const d=new DOMParser().parseFromString(r.value,'text/xml');
-    d.querySelectorAll('item').forEach(it=>{
-      const tt=(it.querySelector('title')?.textContent||'').trim();
-      const k=tt.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45);if(!tt||seen.has(k))return;seen.add(k);
-      const src=it.querySelector('source')?.textContent||FEEDS[i].n;
-      const date=new Date(it.querySelector('pubDate')?.textContent||Date.now());
-      if(Date.now()-date>24*36e5)return;
-      out.push({t:tt.replace(/ - [^-]+$/,''),src,date,link:it.querySelector('link')?.textContent||'#',s:score(tt),trust:TRUST.some(x=>src.toLowerCase().includes(x))?1.3:1});
-    });
+async function feedItems(i){
+  const f=FEEDS[i],r=await get(f.u),txt=await r.text(),out=[];
+  const d=new DOMParser().parseFromString(txt,'text/xml');
+  d.querySelectorAll('item').forEach(it=>{
+    const tt=(it.querySelector('title')?.textContent||'').trim();if(!tt)return;
+    const src=it.querySelector('source')?.textContent||f.n;
+    const date=new Date(it.querySelector('pubDate')?.textContent||Date.now());
+    if(Date.now()-date>24*36e5)return;
+    out.push({k:tt.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45),t:tt.replace(/ - [^-]+$/,''),src,date,link:it.querySelector('link')?.textContent||'#',s:score(tt),trust:TRUST.some(x=>src.toLowerCase().includes(x))?1.3:1});
   });
-  return out.sort((a,b)=>b.date-a.date).slice(0,60);
+  return out
+}
+const NSTORE=new Map();let nIdx=0,nFail=0,nPause=0,nTick=0,nSlow=0;
+function nAdd(items,first){let c=0;items.forEach(n=>{if(!NSTORE.has(n.k)){n.seen=first?0:Date.now();NSTORE.set(n.k,n);c++}});
+  const cut=Date.now()-24*36e5;NSTORE.forEach((v,k)=>{if(v.date<cut)NSTORE.delete(k)});return c}
+function nList(){return [...NSTORE.values()].sort((a,b)=>b.date-a.date).slice(0,60)}
+async function news(){
+  const res=await Promise.allSettled(FEEDS.map((f,i)=>feedItems(i)));
+  res.forEach(r=>{if(r.status==='fulfilled')nAdd(r.value,NSTORE.size===0)});
+  return nList()
+}
+async function newsStep(){
+  if(Date.now()<nPause)return 0;
+  nTick++;
+  const i=nTick%3===0?PRI+(nSlow++%(FEEDS.length-PRI)):(nTick%3===1?0:1);
+  try{const c=nAdd(await feedItems(i));nFail=0;return c}
+  catch(e){if(++nFail>=3){nPause=Date.now()+60000;nFail=0}return 0}
 }
 function score(x){x=' '+x.toLowerCase()+' ';let v=0;for(const w in LEX){if(x.includes(w))v+=LEX[w]}return clamp(v/3)}
 function sentiment(list){
@@ -322,6 +341,15 @@ function report(g,nw,vN,vS){
   <div class="sub">${t('topPos')}</div>${list(top(1),'up')}<div class="sub">${t('topNeg')}</div>${list(top(-1),'dn')}
   <p class="hint" style="margin:14px 0 0">${t('fii')}<br>${t('hol')} ${t('basis')}</p></div>`
 }
+function renderNews(){
+  const {nw,sent}=ST;
+  const f1=nw.filter(n=>Date.now()-n.date<36e5).length;
+  $('moodTxt').textContent=t(sent>.1?'mp':sent<-.1?'mm':'mx')+' · '+nw.length+' '+t('hl')+', '+f1+' '+t('hr');
+  $('moodBar').style.width=((sent+1)/2*100)+'%';$('moodBar').style.background=sent>.1?'var(--up)':sent<-.1?'var(--dn)':'var(--flat)';
+  $('news').innerHTML=nw.slice(0,15).map(n=>{const c=n.s>0?'up':n.s<0?'dn':'',l=t(n.s>0?'pos':n.s<0?'neg':'neu');
+    const ago=Math.max(1,Math.round((Date.now()-n.date)/6e4)),a=ago<60?t('agoM',{n:ago}):t('agoH',{n:Math.round(ago/60)});
+    return`<a class="${Date.now()-n.seen<15000?'fresh':''}" href="${esc(n.link)}" target="_blank" rel="noopener"><div class="t" data-h="${esc(n.t)}">${esc(n.t)}</div><div class="m"><span class="tag ${c}">${l}</span>${ago<15?`<span class="tag" style="color:var(--saf)">${t('new')}</span>`:''}${/\blive\b/i.test(n.t)?'<span class="tag dn">● LIVE</span>':''}<span>${esc(n.src)}</span><span>${a}</span></div></a>`}).join('');
+}
 function render(){
   statics();if(!ST)return;
   const {g,nw,dl,sent,fresh,upd}=ST;
@@ -330,12 +358,7 @@ function render(){
   $('rep').innerHTML=report(g,nw,vN,vS);
   $('cues').innerHTML=['spx','ixic','n225','hsi'].filter(k=>g[k]).map(k=>chip(k,g[k],false,0)).join('')+
     [['crude'],['inr'],['vix'],['tnx']].filter(([k])=>g[k]).map(([k])=>chip(k,g[k],true)).join('');
-  const f1=nw.filter(n=>Date.now()-n.date<36e5).length;
-  $('moodTxt').textContent=t(sent>.1?'mp':sent<-.1?'mm':'mx')+' · '+nw.length+' '+t('hl')+', '+f1+' '+t('hr');
-  $('moodBar').style.width=((sent+1)/2*100)+'%';$('moodBar').style.background=sent>.1?'var(--up)':sent<-.1?'var(--dn)':'var(--flat)';
-  $('news').innerHTML=nw.slice(0,15).map(n=>{const c=n.s>0?'up':n.s<0?'dn':'',l=t(n.s>0?'pos':n.s<0?'neg':'neu');
-    const ago=Math.max(1,Math.round((Date.now()-n.date)/6e4)),a=ago<60?t('agoM',{n:ago}):t('agoH',{n:Math.round(ago/60)});
-    return`<a href="${esc(n.link)}" target="_blank" rel="noopener"><div class="t" data-h="${esc(n.t)}">${esc(n.t)}</div><div class="m"><span class="tag ${c}">${l}</span>${ago<15?`<span class="tag" style="color:var(--saf)">${t('new')}</span>`:''}<span>${esc(n.src)}</span><span>${a}</span></div></a>`}).join('');
+  renderNews();
   $('upd').textContent=t('upd',{t:upd.toLocaleTimeString('en-IN')});
   translateNews();
 }
@@ -376,15 +399,19 @@ function liveUpdate(){
   fill('sensex',g.sensex,verdict(signals(g.sensex,g,dl.sensex,sent,fresh)));
   $('upd').textContent=t('upd',{t:new Date().toLocaleTimeString('en-IN')});
 }
-let fastMs=2000,fastBusy=false;
+const FAST_MS=1000;let fastMs=FAST_MS,fastBusy=false,fastN=0;
 async function fast(){
   if(fastBusy||!ST||document.hidden||!marketOpen())return;
   fastBusy=true;
   try{
-    const ks=['nifty','sensex'],ps=await Promise.all(ks.map(k=>fastPrice(SYM[k])));
+    const ks=['nifty','sensex'];
+    const [ps,nn]=await Promise.all([Promise.all(ks.map(k=>fastPrice(SYM[k]))),(fastN++%2===0)?newsStep():0]);
     ks.forEach((k,i)=>{const q=ST.g[k],p=ps[i];if(!p)return;q.price=p;q.pct=(p-q.prev)/q.prev*100;
       const n=q.closes.length;if(n){q.closes[n-1]=p;q.highs[n-1]=Math.max(q.highs[n-1],p);q.lows[n-1]=Math.min(q.lows[n-1],p)}});
-    liveUpdate();fastMs=2000;
+    ST.nw=nList();const f1=ST.nw.filter(n=>Date.now()-n.date<36e5);
+    ST.sent=sentiment(ST.nw);ST.fresh=f1.length>=2?sentiment(f1):null;
+    liveUpdate();if(nn>0)renderNews();
+    fastMs=FAST_MS;
   }catch(e){fastMs=Math.min(fastMs*2,15000)}
   finally{fastBusy=false}
 }

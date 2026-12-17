@@ -19,12 +19,18 @@ html,body{margin:0;background:transparent;font-family:system-ui,'Noto Sans Tamil
 <script>
 const SYM={nifty:'^NSEI',sensex:'^BSESN',spx:'^GSPC',ixic:'^IXIC',n225:'^N225',hsi:'^HSI',crude:'CL=F',inr:'INR=X',vix:'^INDIAVIX',tnx:'^TNX'};
 const LEX={'record high':3,'surge':2,'soar':2,'rally':2,'jump':2,'gain':1,'gains':1,'rise':1,'rises':1,'climb':1,'advance':1,'higher':1,'bullish':2,'upbeat':1,'strong':1,'inflow':1,'rate cut':2,'recover':1,'optimism':1,'buying':1,'beat':1,'upgrade':1,'ceasefire':2,'deal':1,'green':1,'positive':1,'boost':1,'fears ease':2,'worries ease':2,'crash':-3,'plunge':-3,'rout':-3,'panic':-3,'slump':-2,'tumble':-2,'selloff':-2,'sell-off':-2,'bearish':-2,'rate hike':-2,'war':-2,'tariff':-2,'sanction':-2,'fall':-1,'falls':-1,'drop':-1,'decline':-1,'slide':-1,'slips':-1,'lower':-1,'weak':-1,'outflow':-1,'inflation':-1,'tension':-1,'loss':-1,'fear':-1,'red':-1,'downgrade':-1,'warning':-1,'selling':-1,'worry':-1,'concern':-1};
-const TRUST=['economic times','moneycontrol','mint','reuters','bloomberg','cnbc','business standard','financial express','ndtv profit'];
+const TRUST=['economic times','moneycontrol','mint','reuters','bloomberg','cnbc','cnbc-tv18','business standard','financial express','ndtv profit','zee business','et now','business today'];
+const CH=['cnbctv18.com','zeebiz.com','ndtvprofit.com','etnownews.com','businesstoday.in','bloomberg.com','business-standard.com','moneycontrol.com'];
+const gn=q=>'https://news.google.com/rss/search?q='+encodeURIComponent(q)+'&hl=en-IN&gl=IN&ceid=IN:en';
+const PRI=2;
 const FEEDS=[
+ {n:'News channels',u:gn('('+CH.map(x=>'site:'+x).join(' OR ')+') (Nifty OR Sensex OR "stock market") when:1d')},
+ {n:'Live updates',u:gn('("stock market live" OR "Sensex live" OR "Nifty live" OR "market live updates") when:1d')},
  {n:'Economic Times',u:'https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms'},
  {n:'Moneycontrol',u:'https://www.moneycontrol.com/rss/marketreports.xml'},
  {n:'Mint',u:'https://www.livemint.com/rss/markets'},
- ...['Nifty Sensex','Indian stock market','FII DII India','Wall Street crude oil rupee','RBI Fed rate India market','Gift Nifty'].map(q=>({n:'',u:'https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:1d')+'&hl=en-IN&gl=IN&ceid=IN:en'}))
+ ...CH.map(x=>({n:'',u:gn('site:'+x+' (Nifty OR Sensex OR market) when:1d')})),
+ ...['Nifty Sensex','Indian stock market','FII DII India','Wall Street crude oil rupee','RBI Fed rate India market','Gift Nifty'].map(q=>({n:'',u:gn(q+' when:1d')}))
 ];
 
 let left=0;
@@ -61,21 +67,33 @@ async function fastPrice(sym){
   const r=await get('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?interval=1d&range=1d&_='+Date.now());
   return (await r.json()).chart.result[0].meta.regularMarketPrice
 }
-async function news(){
-  const seen=new Set(),out=[];
-  const res=await Promise.allSettled(FEEDS.map(f=>get(f.u).then(r=>r.text())));
-  res.forEach((r,i)=>{if(r.status!=='fulfilled')return;
-    const d=new DOMParser().parseFromString(r.value,'text/xml');
-    d.querySelectorAll('item').forEach(it=>{
-      const tt=(it.querySelector('title')?.textContent||'').trim();
-      const k=tt.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45);if(!tt||seen.has(k))return;seen.add(k);
-      const src=it.querySelector('source')?.textContent||FEEDS[i].n;
-      const date=new Date(it.querySelector('pubDate')?.textContent||Date.now());
-      if(Date.now()-date>24*36e5)return;
-      out.push({t:tt.replace(/ - [^-]+$/,''),src,date,link:it.querySelector('link')?.textContent||'#',s:score(tt),trust:TRUST.some(x=>src.toLowerCase().includes(x))?1.3:1});
-    });
+async function feedItems(i){
+  const f=FEEDS[i],r=await get(f.u),txt=await r.text(),out=[];
+  const d=new DOMParser().parseFromString(txt,'text/xml');
+  d.querySelectorAll('item').forEach(it=>{
+    const tt=(it.querySelector('title')?.textContent||'').trim();if(!tt)return;
+    const src=it.querySelector('source')?.textContent||f.n;
+    const date=new Date(it.querySelector('pubDate')?.textContent||Date.now());
+    if(Date.now()-date>24*36e5)return;
+    out.push({k:tt.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,45),t:tt.replace(/ - [^-]+$/,''),src,date,link:it.querySelector('link')?.textContent||'#',s:score(tt),trust:TRUST.some(x=>src.toLowerCase().includes(x))?1.3:1});
   });
-  return out.sort((a,b)=>b.date-a.date).slice(0,60);
+  return out
+}
+const NSTORE=new Map();let nIdx=0,nFail=0,nPause=0,nTick=0,nSlow=0;
+function nAdd(items,first){let c=0;items.forEach(n=>{if(!NSTORE.has(n.k)){n.seen=first?0:Date.now();NSTORE.set(n.k,n);c++}});
+  const cut=Date.now()-24*36e5;NSTORE.forEach((v,k)=>{if(v.date<cut)NSTORE.delete(k)});return c}
+function nList(){return [...NSTORE.values()].sort((a,b)=>b.date-a.date).slice(0,60)}
+async function news(){
+  const res=await Promise.allSettled(FEEDS.map((f,i)=>feedItems(i)));
+  res.forEach(r=>{if(r.status==='fulfilled')nAdd(r.value,NSTORE.size===0)});
+  return nList()
+}
+async function newsStep(){
+  if(Date.now()<nPause)return 0;
+  nTick++;
+  const i=nTick%3===0?PRI+(nSlow++%(FEEDS.length-PRI)):(nTick%3===1?0:1);
+  try{const c=nAdd(await feedItems(i));nFail=0;return c}
+  catch(e){if(++nFail>=3){nPause=Date.now()+60000;nFail=0}return 0}
 }
 function score(x){x=' '+x.toLowerCase()+' ';let v=0;for(const w in LEX){if(x.includes(w))v+=LEX[w]}return clamp(v/3)}
 function sentiment(list){
@@ -132,7 +150,7 @@ function draw(q,v){
   const p=probs(v.s);$('pbu').style.width=p.B+'%';$('pbs').style.width=p.S+'%';$('pbe').style.width=p.E+'%';
   $('lb').textContent=(TA?'ஏற்றம் ':'Bull ')+p.B+'%';$('le').textContent=p.E+'% '+(TA?'இறக்கம்':'Bear');
 }
-let busy=false,ST2=null,fms=2000,fb=false;
+const FAST_MS=1000;let busy=false,ST2=null,fms=FAST_MS,fb=false,fn=0;
 async function run(){
   if(busy)return;busy=true;
   try{
@@ -149,10 +167,12 @@ function mOpen(){const p=new Date(new Date().toLocaleString('en-US',{timeZone:'A
 async function fast(){
   if(fb||!ST2||!mOpen())return;fb=true;
   try{
-    const p=await fastPrice(SYM[SYMK]),q=ST2.q;
-    if(p){q.price=p;q.pct=(p-q.prev)/q.prev*100;const n=q.closes.length;if(n){q.closes[n-1]=p;q.highs[n-1]=Math.max(q.highs[n-1],p);q.lows[n-1]=Math.min(q.lows[n-1],p)}
-      draw(q,verdict(signals(q,ST2.g,ST2.dl,ST2.sent,ST2.fresh)))}
-    fms=2000;
+    const [p,nn]=await Promise.all([fastPrice(SYM[SYMK]),(fn++%2===0)?newsStep():0]),q=ST2.q;
+    if(p){q.price=p;q.pct=(p-q.prev)/q.prev*100;const n=q.closes.length;if(n){q.closes[n-1]=p;q.highs[n-1]=Math.max(q.highs[n-1],p);q.lows[n-1]=Math.min(q.lows[n-1],p)}}
+    const nw=nList(),f1=nw.filter(n=>Date.now()-n.date<36e5);
+    ST2.sent=sentiment(nw);ST2.fresh=f1.length>=2?sentiment(f1):null;
+    draw(q,verdict(signals(q,ST2.g,ST2.dl,ST2.sent,ST2.fresh)));
+    fms=FAST_MS;
   }catch(e){fms=Math.min(fms*2,15000)}
   finally{fb=false}
 }
