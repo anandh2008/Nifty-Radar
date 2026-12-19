@@ -81,6 +81,14 @@ h2{font-size:17px;margin:22px 2px 10px}
 .prob{display:flex;height:28px;border-radius:9px;overflow:hidden;margin:12px 0 8px;font-size:12px;font-weight:800}.prob b{display:grid;place-items:center;color:#06231b;min-width:0}.prob b:last-child{color:#2a0008}
 .lv{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #25335F88;font-size:13px}.lv span:last-child{font-weight:700}
 .sub{font-size:12px;font-weight:700;color:var(--saf);margin:14px 0 4px}
+.frow{padding:12px 0;border-top:1px dashed var(--line)}.frow:first-of-type{border-top:0}
+.fh{display:flex;justify-content:space-between;align-items:center}
+.rs{padding:4px 10px;border-radius:99px;background:#ffffff0d;font-size:12px;font-weight:700}
+.mrow{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.mrow input[type=time]{flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 15px 'DM Sans',sans-serif;color-scheme:dark}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--saf)}
+.tbtn{padding:11px 14px;border-radius:12px;border:1px solid var(--saf);background:transparent;color:var(--saf);font:700 13px 'DM Sans','Noto Sans Tamil',sans-serif;cursor:pointer}
+.sp{max-height:92vh;overflow:auto}
 button:focus-visible,summary:focus-visible{outline:2px solid var(--saf);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -97,6 +105,7 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--saf);outline-
     </div>
   </header>
   <div id="err"></div>
+  <div id="final"></div>
   <div id="idx"><div class="skel"></div><div class="skel"></div></div>
   <h2 id="hRep"></h2>
   <div id="rep"></div>
@@ -112,6 +121,9 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--saf);outline-
   <div class="sb" id="sb"></div>
   <div class="sp"><h2 id="sTitle"></h2><div class="lbl" id="sLang"></div>
     <div class="seg"><button data-l="en">English</button><button data-l="ta">தமிழ்</button></div>
+    <div class="lbl" id="sMorn" style="margin-top:18px"></div>
+    <div class="mrow"><input type="checkbox" id="mOn" aria-label="Morning alert"><input type="time" id="mTime" value="08:45"><button class="tbtn" id="mTest" type="button"></button></div>
+    <p class="hint" id="mDesc" style="margin:6px 0"></p><p class="hint" id="mHint" style="margin:6px 0;color:var(--saf)"></p>
     <p class="hint" id="sAuto"></p><button class="done" id="sClose"></button></div>
 </div>
 <script>
@@ -132,7 +144,7 @@ const FEEDS=[
  ...['Nifty Sensex','Indian stock market','FII DII India','Wall Street crude oil rupee','RBI Fed rate India market','Gift Nifty'].map(q=>({n:'',u:gn(q+' when:1d')}))
 ];
 const D={
-en:{fOld:'This APK has no widget support yet. Rebuild it with the native folder.',float:'Float',fNo:'The floating widget works only in the Android app.',fPerm:'Turn on Display over other apps for Mr Stock, come back and tap again.',fOn:'Floating widget started. Open your trading app.',rep:'Next session report',repDate:'Next trading day',prob:'Scenario probabilities (analytical estimate, not guaranteed)',lvlP:'Pivot',res:'Resistance',sup:'Support',topPos:'Top 5 positive news',topNeg:'Top 5 negative news',gImpact:'Global market impact',gSup:'Supportive',gHead:'Headwind',gMix:'Mixed',fii:'FII/DII data is not available inside the app. Check NSE after 6 PM.',hol:'Exchange holidays are not checked.',basis:'Levels use the latest session high, low and close.',none:'No matching headlines',sub:'Settings',lang:'Language',close:'Done',auto:'Price, news and the meter refresh every second during market hours.',cues:'Global cues',mood:'News mood',
+en:{finNext:'Final call for the next session',finLive:'Today\u2019s final call (live)',finNote:'Before the market opens this uses global cues, news mood and yesterday\u2019s trend. During market hours it uses all live signals. A probability estimate, not financial advice.',mornT:'Morning alert',mornD:'Get the Bullish/Bearish final call as a notification before the market opens (Mon-Fri).',mornTm:'Alert time',mornOn:'Morning alert set for {t} (Mon-Fri).',mornOff:'Morning alert turned off.',mornNo:'Morning alert needs the new Android APK.',mornTest:'Test started. The notification will appear in a few seconds.',mornBtn:'Test now',fOld:'This APK has no widget support yet. Rebuild it with the native folder.',float:'Float',fNo:'The floating widget works only in the Android app.',fPerm:'Turn on Display over other apps for Mr Stock, come back and tap again.',fOn:'Floating widget started. Open your trading app.',rep:'Next session report',repDate:'Next trading day',prob:'Scenario probabilities (analytical estimate, not guaranteed)',lvlP:'Pivot',res:'Resistance',sup:'Support',topPos:'Top 5 positive news',topNeg:'Top 5 negative news',gImpact:'Global market impact',gSup:'Supportive',gHead:'Headwind',gMix:'Mixed',fii:'FII/DII data is not available inside the app. Check NSE after 6 PM.',hol:'Exchange holidays are not checked.',basis:'Levels use the latest session high, low and close.',none:'No matching headlines',sub:'Settings',lang:'Language',close:'Done',auto:'Price, news and the meter refresh every second during market hours.',cues:'Global cues',mood:'News mood',
  conf:'confidence',why:'Why this call',bull:'Bullish',bear:'Bearish',side:'Sideways',nb:'bullish',nr:'bearish',nn:'neutral',ok:'Confirmed',mix:'Mixed signals',
  pos:'Positive',neg:'Negative',neu:'Neutral',new:'New',mp:'Positive',mm:'Negative',mx:'Mixed',hl:'headlines',hr:'in the last hour',
  agoM:'{n}m ago',agoH:'{n}h ago',upd:'Updated {t}',next:'next in {n}s',
@@ -143,7 +155,7 @@ en:{fOld:'This APK has no widget support yet. Rebuild it with the native folder.
  wOpen:'Opening hour (till 10:30). Bias is {w}; first-hour swings are sharpest.',wMid:'Midday (till 2:00 PM). Bias is {w}; moves are usually slower now.',wEnd:'Closing hour (till 3:30 PM). Bias is {w}; watch for a late move.',
  ema:'EMA 9/21 trend',macd:'MACD',rsi:'RSI (14)',vwap:'Price vs VWAP',pivot:'Pivot level',range:'Day range position',mom:'15-min momentum',gap:'Opening gap',day:'Day change',
  spx:'S&P 500',ixic:'Nasdaq',n225:'Nikkei 225',hsi:'Hang Seng',crude:'Crude oil',inr:'USD/INR',vix:'India VIX',tnx:'US 10Y yield',news:'News mood',fresh:'Breaking news (1h)'},
-ta:{fOld:'இந்த APK-வில் விட்ஜெட் ஆதரவு இல்லை. native folder-உடன் மீண்டும் build செய்யவும்.',float:'மிதக்கும் திரை',fNo:'மிதக்கும் திரை ஆண்ட்ராய்டு செயலியில் மட்டுமே வேலை செய்யும்.',fPerm:'Mr Stock-க்கு Display over other apps அனுமதியை இயக்கி, திரும்பி வந்து மீண்டும் தட்டவும்.',fOn:'மிதக்கும் திரை தொடங்கியது. உங்கள் டிரேடிங் செயலியைத் திறக்கவும்.',rep:'அடுத்த அமர்வு அறிக்கை',repDate:'அடுத்த வர்த்தக நாள்',prob:'சூழ்நிலை நிகழ்தகவுகள் (பகுப்பாய்வு மதிப்பீடு, உத்தரவாதம் இல்லை)',lvlP:'பிவோட்',res:'எதிர்ப்பு நிலை',sup:'ஆதரவு நிலை',topPos:'முதல் 5 நேர்மறை செய்திகள்',topNeg:'முதல் 5 எதிர்மறை செய்திகள்',gImpact:'உலகச் சந்தை தாக்கம்',gSup:'ஆதரவாக உள்ளது',gHead:'எதிர்ப்பு அழுத்தம்',gMix:'கலவையாக உள்ளது',fii:'FII/DII தரவு செயலியில் கிடைக்காது. மாலை 6 மணிக்குப் பிறகு NSE-ஐப் பார்க்கவும்.',hol:'பங்குச் சந்தை விடுமுறைகள் சரிபார்க்கப்படவில்லை.',basis:'நிலைகள் சமீபத்திய அமர்வின் உயர்வு, தாழ்வு, முடிவு விலையை அடிப்படையாகக் கொண்டவை.',none:'பொருத்தமான செய்திகள் இல்லை',sub:'அமைப்புகள்',lang:'மொழி',close:'முடிந்தது',auto:'சந்தை நேரத்தில் விலை, செய்தி, மீட்டர் ஒவ்வொரு விநாடியும் புதுப்பிக்கப்படும்.',cues:'உலகச் சந்தை சமிக்ஞைகள்',mood:'செய்தி மனநிலை',
+ta:{finNext:'அடுத்த அமர்வுக்கான இறுதிக் கணிப்பு',finLive:'இன்றைய இறுதிக் கணிப்பு (நேரலை)',finNote:'சந்தை திறக்கும் முன் உலகச் சந்தை சமிக்ஞைகள், செய்தி மனநிலை, நேற்றைய போக்கை அடிப்படையாகக் கொண்டது. சந்தை நேரத்தில் அனைத்து நேரலை சமிக்ஞைகளும் பயன்படுத்தப்படும். இது நிகழ்தகவு மதிப்பீடு மட்டுமே, நிதி ஆலோசனை அல்ல.',mornT:'காலை எச்சரிக்கை',mornD:'சந்தை திறக்கும் முன் ஏற்றம்/இறக்கம் இறுதிக் கணிப்பை அறிவிப்பாகப் பெறுங்கள் (திங்கள்-வெள்ளி).',mornTm:'அறிவிப்பு நேரம்',mornOn:'காலை எச்சரிக்கை {t}-க்கு அமைக்கப்பட்டது (திங்கள்-வெள்ளி).',mornOff:'காலை எச்சரிக்கை நிறுத்தப்பட்டது.',mornNo:'காலை எச்சரிக்கைக்கு புதிய ஆண்ட்ராய்டு APK தேவை.',mornTest:'சோதனை தொடங்கியது. சில விநாடிகளில் அறிவிப்பு வரும்.',mornBtn:'இப்போது சோதிக்க',fOld:'இந்த APK-வில் விட்ஜெட் ஆதரவு இல்லை. native folder-உடன் மீண்டும் build செய்யவும்.',float:'மிதக்கும் திரை',fNo:'மிதக்கும் திரை ஆண்ட்ராய்டு செயலியில் மட்டுமே வேலை செய்யும்.',fPerm:'Mr Stock-க்கு Display over other apps அனுமதியை இயக்கி, திரும்பி வந்து மீண்டும் தட்டவும்.',fOn:'மிதக்கும் திரை தொடங்கியது. உங்கள் டிரேடிங் செயலியைத் திறக்கவும்.',rep:'அடுத்த அமர்வு அறிக்கை',repDate:'அடுத்த வர்த்தக நாள்',prob:'சூழ்நிலை நிகழ்தகவுகள் (பகுப்பாய்வு மதிப்பீடு, உத்தரவாதம் இல்லை)',lvlP:'பிவோட்',res:'எதிர்ப்பு நிலை',sup:'ஆதரவு நிலை',topPos:'முதல் 5 நேர்மறை செய்திகள்',topNeg:'முதல் 5 எதிர்மறை செய்திகள்',gImpact:'உலகச் சந்தை தாக்கம்',gSup:'ஆதரவாக உள்ளது',gHead:'எதிர்ப்பு அழுத்தம்',gMix:'கலவையாக உள்ளது',fii:'FII/DII தரவு செயலியில் கிடைக்காது. மாலை 6 மணிக்குப் பிறகு NSE-ஐப் பார்க்கவும்.',hol:'பங்குச் சந்தை விடுமுறைகள் சரிபார்க்கப்படவில்லை.',basis:'நிலைகள் சமீபத்திய அமர்வின் உயர்வு, தாழ்வு, முடிவு விலையை அடிப்படையாகக் கொண்டவை.',none:'பொருத்தமான செய்திகள் இல்லை',sub:'அமைப்புகள்',lang:'மொழி',close:'முடிந்தது',auto:'சந்தை நேரத்தில் விலை, செய்தி, மீட்டர் ஒவ்வொரு விநாடியும் புதுப்பிக்கப்படும்.',cues:'உலகச் சந்தை சமிக்ஞைகள்',mood:'செய்தி மனநிலை',
  conf:'நம்பகத்தன்மை',why:'இந்தக் கணிப்புக்கான காரணம்',bull:'ஏற்றம்',bear:'இறக்கம்',side:'பக்கவாட்டு',nb:'ஏற்றம்',nr:'இறக்கம்',nn:'நடுநிலை',ok:'உறுதிப்படுத்தப்பட்டது',mix:'கலவையான சமிக்ஞைகள்',
  pos:'நேர்மறை',neg:'எதிர்மறை',neu:'நடுநிலை',new:'புதியது',mp:'நேர்மறை',mm:'எதிர்மறை',mx:'கலவை',hl:'செய்திகள்',hr:'கடந்த ஒரு மணி நேரத்தில்',
  agoM:'{n} நிமி முன்',agoH:'{n} மணி முன்',upd:'புதுப்பிப்பு {t}',next:'அடுத்து {n} வி',
@@ -257,6 +269,13 @@ function verdict(S){
   const agree=Math.max(bull,bear)/(S.length||1);
   return{S,s:clamp(s*1.6),dir:s>.14?'bull':s<-.14?'bear':'side',bull,bear,neu:S.length-bull-bear,conf:Math.round(clamp(50+Math.abs(s)*55+(agree-.5)*20,50,90))}
 }
+const INTRA=['ema','macd','vwap','range','mom','gap'];
+function finalCall(S,live){
+  const use=live?S:S.filter(x=>!INTRA.includes(x.id));
+  const v=verdict(use);
+  v.top=[...use].filter(x=>Math.abs(x.v)>.25).sort((a,b)=>Math.abs(b.v*b.w)-Math.abs(a.v*a.w)).slice(0,3);
+  return v
+}
 function ist(){const p=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));return{d:p.getDay(),m:p.getHours()*60+p.getMinutes(),p}}
 function windowText(dir){
   const {d,m}=ist(),wk=d>0&&d<6,w=t(dir==='bull'?'wUp':dir==='bear'?'wDn':'wSd'),g=t(dir==='bull'?'gUp':dir==='bear'?'gDn':'gFl');
@@ -305,7 +324,7 @@ function translateNews(){if(lang!=='ta')return;document.querySelectorAll('[data-
 function statics(){
   document.documentElement.lang=lang;
   $('hRep').textContent=t('rep');$('hCues').textContent=t('cues');$('hMood').textContent=t('mood');$('note').textContent=t('note');
-  $('sTitle').textContent=t('sub');$('sLang').textContent=t('lang');$('sAuto').textContent=t('auto');$('sClose').textContent=t('close');
+  $('sTitle').textContent=t('sub');$('sMorn').textContent=t('mornT');$('mDesc').textContent=t('mornD');$('mTest').textContent=t('mornBtn');$('sLang').textContent=t('lang');$('sAuto').textContent=t('auto');$('sClose').textContent=t('close');
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
 }
 function nextDay(){
@@ -354,7 +373,7 @@ function render(){
   statics();if(!ST)return;
   const {g,nw,dl,sent,fresh,upd}=ST;
   const vN=verdict(signals(g.nifty,g,dl.nifty,sent,fresh)),vS=verdict(signals(g.sensex,g,dl.sensex,sent,fresh));
-  $('idx').innerHTML=card('Nifty 50','nifty')+card('Sensex','sensex');fill('nifty',g.nifty,vN);fill('sensex',g.sensex,vS);
+  $('idx').innerHTML=card('Nifty 50','nifty')+card('Sensex','sensex');fill('nifty',g.nifty,vN);fill('sensex',g.sensex,vS);renderFinal();
   $('rep').innerHTML=report(g,nw,vN,vS);
   $('cues').innerHTML=['spx','ixic','n225','hsi'].filter(k=>g[k]).map(k=>chip(k,g[k],false,0)).join('')+
     [['crude'],['inr'],['vix'],['tnx']].filter(([k])=>g[k]).map(([k])=>chip(k,g[k],true)).join('');
@@ -396,7 +415,7 @@ function marketOpen(){const {d,m}=ist();return d>0&&d<6&&m>=550&&m<=935}
 function liveUpdate(){
   if(!ST)return;const {g,dl,sent,fresh}=ST;
   fill('nifty',g.nifty,verdict(signals(g.nifty,g,dl.nifty,sent,fresh)));
-  fill('sensex',g.sensex,verdict(signals(g.sensex,g,dl.sensex,sent,fresh)));
+  fill('sensex',g.sensex,verdict(signals(g.sensex,g,dl.sensex,sent,fresh)));renderFinal();
   $('upd').textContent=t('upd',{t:new Date().toLocaleTimeString('en-IN')});
 }
 const FAST_MS=1000;let fastMs=FAST_MS,fastBusy=false,fastN=0;
@@ -416,9 +435,35 @@ async function fast(){
   finally{fastBusy=false}
 }
 function fastLoop(){fast().finally(()=>setTimeout(fastLoop,fastMs))}
+function renderFinal(){
+  if(!ST)return;const {g,dl,sent,fresh}=ST,live=marketOpen();
+  const row=(name,k)=>{
+    const f=finalCall(signals(g[k],g,dl[k],sent,fresh),live),pr=probs(f.s),cls=f.dir==='bull'?'up':f.dir==='bear'?'dn':'fl';
+    const why=f.top.map(x=>`<span class="rs ${x.v>0?'up':'dn'}">${x.v>0?'▲':'▼'} ${t(x.id)} ${x.d}</span>`).join('');
+    return`<div class="frow"><div class="fh"><span class="name">${name}</span><span class="v-title num ${cls}">${t(f.dir)}</span></div>
+    <div class="prob"><b style="width:${pr.B}%;background:var(--up)">${pr.B}%</b><b style="width:${pr.S}%;background:var(--flat)">${pr.S}%</b><b style="width:${pr.E}%;background:var(--dn)">${pr.E}%</b></div>
+    <div class="cnt">${why}</div></div>`};
+  $('final').innerHTML=`<div class="card"><div class="name" style="font-weight:700;color:var(--saf);margin-bottom:6px">${t(live?'finLive':'finNext')}</div>${row('Nifty 50','nifty')}${row('Sensex','sensex')}<p class="hint" style="margin:10px 0 0">${t('finNote')}</p></div>`;
+}
+async function setMorning(){
+  const on=$('mOn').checked,tm=$('mTime').value||'08:45';
+  try{localStorage.setItem('mOn',on?'1':'0');localStorage.setItem('mTime',tm)}catch(e){}
+  const OV=getOV();
+  if(!OV){$('mHint').textContent=t('mornNo');if(on)$('mOn').checked=false;return}
+  try{
+    if(on){await OV.requestNotif();const p=tm.split(':').map(Number);await OV.scheduleMorning({hour:p[0],minute:p[1],lang});$('mHint').textContent=t('mornOn',{t:tm})}
+    else{await OV.cancelMorning();$('mHint').textContent=t('mornOff')}
+  }catch(e){$('mHint').textContent=t('mornNo');$('mOn').checked=false}
+}
+async function testMorning(){
+  const OV=getOV();if(!OV){toast(t('mornNo'));return}
+  try{await OV.requestNotif();await OV.testMorning();toast(t('mornTest'))}catch(e){toast(t('mornNo'))}
+}
 function openSet(o){$('sheet').hidden=!o}
 $('gear').onclick=()=>openSet(true);$('sb').onclick=$('sClose').onclick=()=>openSet(false);
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem('lang',lang)}catch(e){}render()});
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem('lang',lang)}catch(e){}render();if($('mOn').checked)setMorning()});
+try{$('mOn').checked=localStorage.getItem('mOn')==='1';$('mTime').value=localStorage.getItem('mTime')||'08:45'}catch(e){}
+$('mOn').onchange=setMorning;$('mTime').onchange=()=>{if($('mOn').checked)setMorning()};$('mTest').onclick=testMorning;
 statics();refresh();setInterval(tick,1000);setTimeout(fastLoop,3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){left=REFRESH;refresh()}});
 </script>
